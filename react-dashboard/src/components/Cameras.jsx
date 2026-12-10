@@ -675,7 +675,7 @@ function CameraPresets({ deviceId }) {
 
 // ── Modal ────────────────────────────────────────────────────────────────
 // ── SD-card recordings — Tuya cameras via tuya-ipc-terminal (src/routes/camera-sd.js) ──
-// The camera keeps ~6 days in a loop; segments are ~5 min and stream at 1x.
+// Opens on today. Wejście keeps ~6 days in a loop (~5 min segments); Solar keeps short motion clips.
 const localDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const hhmm = (s) => new Date(s * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
@@ -716,7 +716,7 @@ function SdThumb({ seg, sdUrl, active, onClick }) {
 
 function SdRecordings({ sdUrl }) {
   const [open, setOpen]       = useState(false)
-  const [date, setDate]       = useState(() => localDate(new Date(Date.now() - 6 * 864e5)))
+  const [date, setDate]       = useState(() => localDate(new Date()))
   const [segs, setSegs]       = useState(null)
   const [busy, setBusy]       = useState(false)
   const [error, setError]     = useState('')
@@ -810,6 +810,8 @@ function CameraModal({ cam, onClose, startFull = false }) {
   const wp                    = useWaypoints(cam?.waypoints || null)
   // full screen: 'native' (Fullscreen API) | 'window' (fills the window) | null
   const [full, setFull]       = useState(null)
+  const [connectTry, setConnectTry] = useState(0)   // bumped by the Wake button to reconnect
+  const [waking, setWaking] = useState(false)
 
   const enterFull = useCallback(() => {
     const el = previewRef.current
@@ -881,11 +883,24 @@ function CameraModal({ cam, onClose, startFull = false }) {
     const hasMjpeg    = !!(cam.mjpegUrl    && cam.mjpegUrl.trim())
     const hasSnapshot = !!(cam.snapshotUrl && cam.snapshotUrl.trim())
 
+    let cancelled = false
     if (hasWebrtc) {
       setShowVideo(true)
-      setStatus('WebRTC connecting…')
-      startWebRTC(videoRef.current, cam.webrtcUrl.trim(), !!cam.twoWayAudio)
+      // Sleeping battery cameras (Tuya) need a wake-up before they answer
+      const wake = cam.wakeUrl
+        ? (setStatus(gt('cam_waking', 'Waking camera…')),
+           fetch(cam.wakeUrl, { method: 'POST', credentials: 'same-origin' })
+             .then(r => r.ok ? new Promise(res => setTimeout(res, 1500)) : null)
+             .catch(() => null))
+        : Promise.resolve()
+      wake
+        .then(() => {
+          if (cancelled) throw new Error('cancelled')
+          setStatus('WebRTC connecting…')
+          return startWebRTC(videoRef.current, cam.webrtcUrl.trim(), !!cam.twoWayAudio)
+        })
         .then(({ pc, micTrack }) => {
+          if (cancelled) { pc.close(); return }
           pcRef.current = pc
           micTrackRef.current = micTrack
           setStatus('WebRTC live')
@@ -896,6 +911,7 @@ function CameraModal({ cam, onClose, startFull = false }) {
           if (micTrack) setCanTalk(true)
         })
         .catch(err => {
+          if (cancelled) return
           console.error('[WebRTC]', err.message)
           setStatus(`WebRTC failed — ${err.message}`)
           setShowVideo(false)
@@ -921,9 +937,27 @@ function CameraModal({ cam, onClose, startFull = false }) {
       setShowNoSnap(true)
     }
 
-    return () => closeStreams()
+    return () => { cancelled = true; closeStreams() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cam])
+  }, [cam, connectTry])
+
+  const wakeAndReconnect = async () => {
+    if (!cam?.wakeUrl || waking) return
+    setWaking(true)
+    setStatus(gt('cam_waking', 'Waking camera…'))
+    try {
+      const r = await fetch(cam.wakeUrl, { method: 'POST', credentials: 'same-origin' })
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}))
+        setStatus(`${gt('cam_wake_failed', 'Wake failed')} — ${j.error || r.status}`)
+        return
+      }
+      closeStreams()
+      setConnectTry(n => n + 1)
+    } finally {
+      setWaking(false)
+    }
+  }
 
   // Event log + detection boxes: seed from API, then listen live for this camera
   useEffect(() => {
@@ -1054,6 +1088,19 @@ function CameraModal({ cam, onClose, startFull = false }) {
                 </div>
               )}
               <DetectionBoxesOverlay containerRef={previewRef} boxes={boxes} />
+              {cam?.wakeUrl && (
+                <button onClick={wakeAndReconnect} disabled={waking}
+                  title={gt('cam_wake_hint', 'Wake the battery camera and reconnect')}
+                  style={{
+                    position: 'absolute', left: 12, top: 12, height: 34, padding: '0 12px', borderRadius: 10,
+                    display: 'flex', alignItems: 'center', gap: 6, cursor: waking ? 'default' : 'pointer',
+                    fontSize: 12, fontWeight: 700, opacity: waking ? 0.6 : 1,
+                    color: '#e9eef5', background: 'rgba(10,14,20,0.55)', border: '1px solid rgba(255,255,255,0.08)',
+                    backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+                  }}>
+                  ⏻ {waking ? gt('cam_waking_short', 'Waking…') : gt('cam_wake', 'Wake')}
+                </button>
+              )}
               <PtzPad ptzUrl={cam?.ptzUrl} zoom={cam?.ptzZoom !== false} large={!!full} />
               {cam?.waypoints && <WaypointsOnPicture wp={wp} large={!!full} />}
               <CameraPresets deviceId={cam?._smartthings ? cam._deviceId : null} />

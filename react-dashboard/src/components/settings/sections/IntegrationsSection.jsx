@@ -42,6 +42,15 @@ const AC = [
 ]
 
 const HEATING = [
+  { id: 'mc6', title: 'MC6 thermostats (Modbus TCP)', desc: 'MC6 Wi-Fi thermostats over local Modbus TCP, no cloud: room and floor temperature, humidity, setpoint, on/off and mode — in HomeKit as a thermostat. Switch the thermostat into Wi-Fi Modbus TCP mode first (port 502). It serves one connection at a time, so LSH queues its reads, and it refuses changes while its screen is asleep. Keep the MAC once set: it keeps HomeKit and the schedules attached to the thermostat.',
+    list: [
+      { key: 'host', label: 'IP / host', placeholder: '192.168.0.101' },
+      { key: 'name', label: 'Name', placeholder: 'Living room' },
+      { key: 'port', label: 'Port', placeholder: '502' },
+      { key: 'unitId', label: 'Unit ID', placeholder: '1' },
+      { key: 'pollInterval', label: 'Poll (s)', placeholder: '10' },
+      { key: 'mac', label: 'MAC (optional)', placeholder: '483FDA980FF9' },
+    ], add: 'Add thermostat' },
   { id: 'emodule', title: 'TECH Sterowniki (eModule)', desc: 'TECH heating controllers with an Internet module (EU-L-4X WiFi, EU-L-12, EU-WiFi RS, EU-505, ST-16s WiFi and boiler / heat-pump controllers) through the eModule cloud, with the emodul.eu / eModul app account. Each zone becomes a thermostat (room temperature, setpoint, zone on/off, HomeKit); the controller tiles (sensors, pumps, valves) come in as readings. A setpoint set from LSH holds for the given number of minutes, then the zone returns to its schedule.',
     top: [
       { key: 'username', label: 'Username', placeholder: 'eModule login' },

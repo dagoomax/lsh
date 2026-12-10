@@ -26,6 +26,10 @@ const MB_GAP_MS     = 300;
 const MB_TIMEOUT_MS = 1500;
 const MB_TRIES      = 4;
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+// host:port -> tail of that thermostat's session queue. Module-wide, so a
+// Settings -> Test client (or the client a Settings save starts) waits for the
+// running one instead of opening a second connection next to it.
+const MB_QUEUE = new Map();
 
 class MC6Client {
   constructor(config, store, sensorRegistry) {
@@ -37,6 +41,7 @@ class MC6Client {
     this._modbus   = {}; // mac → device config (Modbus TCP devices only)
     this._mbOk     = {}; // mac → last poll succeeded (undefined until the first poll)
     this._mbTimers = [];
+    this._mbPolling = {}; // mac → a poll is in flight
     this._mqttOk   = false;
 
     this._schedules         = {}; // mac → { countdown: {offAt, action}|null, daily: [entry] }
@@ -155,14 +160,32 @@ class MC6Client {
     ]);
     console.log(`[MC6] Modbus TCP: ${label} (${dev.host}:${dev.port || 502})`);
 
-    const poll = () => this._pollModbus(mac).catch(() => {});
+    // Skip a tick while the previous poll is still running (a slow poll with
+    // retries can outlast the interval) instead of piling sessions up.
+    const poll = () => {
+      if (this._mbPolling[mac]) return;
+      this._mbPolling[mac] = true;
+      this._pollModbus(mac).catch(() => {}).finally(() => { this._mbPolling[mac] = false; });
+    };
     poll();
     this._mbTimers.push(setInterval(poll, Math.max(dev.pollInterval || 10, 5) * 1000));
   }
 
+  // The thermostat serves one Modbus TCP client at a time: a second
+  // connection opened while one is live (a command during a poll, or two
+  // overlapping polls) times out or resets both. So sessions to the same host
+  // are queued and run strictly one after another.
+  _mbSession(dev, fn) {
+    const host = `${dev.host}:${dev.port || 502}`;
+    const run  = () => this._mbSessionNow(dev, fn);
+    const res  = (MB_QUEUE.get(host) || Promise.resolve()).then(run, run);
+    MB_QUEUE.set(host, res.catch(() => {}));
+    return res;
+  }
+
   // Opens one connection, runs fn(req) and closes it. req(pdu) resolves with
   // the response PDU, retrying timeouts (see MB_* above).
-  async _mbSession(dev, fn) {
+  async _mbSessionNow(dev, fn) {
     const sock = net.connect(dev.port || 502, dev.host);
     let rx = Buffer.alloc(0), pending = null, txId = 0;
 
@@ -178,12 +201,17 @@ class MC6Client {
         }
       }
     });
-    await new Promise((resolve, reject) => {
-      const t = setTimeout(() => reject(new Error('connect timeout')), 5000);
-      sock.once('connect', () => { clearTimeout(t); resolve(); });
-      sock.once('error', err => { clearTimeout(t); reject(err); });
-    });
     sock.on('error', () => {});
+    try {
+      await new Promise((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error('connect timeout')), 5000);
+        sock.once('connect', () => { clearTimeout(t); resolve(); });
+        sock.once('error', err => { clearTimeout(t); reject(err); });
+      });
+    } catch (err) {
+      sock.destroy(); // a half-open socket would otherwise hold the thermostat's only slot
+      throw err;
+    }
 
     const once = (pdu) => new Promise((resolve, reject) => {
       const id = txId = (txId + 1) & 0xFFFF;
@@ -204,7 +232,12 @@ class MC6Client {
         try {
           const res = await once(pdu);
           await sleep(MB_GAP_MS);
-          if (res[0] & 0x80) throw Object.assign(new Error(`Modbus exception ${res[1]}`), { fatal: true });
+          if (res[0] & 0x80) {
+            // 4 on a write: the thermostat refuses all writes while its screen is
+            // in standby (reads still work) — someone has to touch it first
+            const hint = res[1] === 4 && res[0] === 0x90 ? ' — thermostat refused the write (screen in standby?)' : '';
+            throw Object.assign(new Error(`Modbus exception ${res[1]}${hint}`), { fatal: true });
+          }
           return res;
         } catch (err) {
           if (err.fatal) throw err;
@@ -216,6 +249,24 @@ class MC6Client {
     };
 
     try { return await fn(req); } finally { sock.destroy(); }
+  }
+
+  // Settings -> Test: one read from each Modbus thermostat, nothing left running.
+  // -> ["Salon 21.5 °C", ...]; throws naming the first one that does not answer.
+  async test() {
+    const devices = (this._config.mc6?.devices || []).filter(d => d.host);
+    if (!devices.length) throw new Error('Add a thermostat with its IP address');
+    const out = [];
+    for (const dev of devices) {
+      const label = dev.name || dev.host;
+      try {
+        const [t] = await this._mbSession(dev, req => this._mbRead(req, MB.ROOM, 1));
+        out.push(`${label} ${t / 10} °C`);
+      } catch (err) {
+        throw new Error(`${label} (${dev.host}): ${err.message}`);
+      }
+    }
+    return out;
   }
 
   async _mbRead(req, addr, count) {

@@ -25,7 +25,7 @@ module.exports = function register(router) {
       method:             'POST',
       headers:            { 'Content-Type': 'application/sdp', 'Content-Length': body.length },
       rejectUnauthorized: false,
-      timeout:            10000,
+      timeout:            35000,   // on-demand sources (sleeping battery cameras) can take a while
     }, proxyRes => {
       const chunks = [];
       proxyRes.on('data', c => chunks.push(c));

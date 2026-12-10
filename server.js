@@ -509,7 +509,14 @@ async function main() {
     }
   }
 
-  const apiClients = { unifiProtect, reolink, kenik, mobotix, axis, yale, simulators, mqttExplorer, mqttBroker, auth, isSecure, ffmpegRtsp, automation, sipServer, pagingManager, openweather, objectDetection, recorder, waypoints, airplayClient, mcpBots: new McpBots(), tenantPortal };
+  // Motion clips — 30 s recordings when object detection sees something
+  let motionClips = null;
+  if (config.motionClips) {
+    const MotionClips = tryRequire('./src/motion-clips');
+    if (MotionClips) { motionClips = new MotionClips(config, store); motionClips.start(); }
+  }
+
+  const apiClients = { unifiProtect, reolink, kenik, mobotix, axis, yale, simulators, mqttExplorer, mqttBroker, auth, isSecure, ffmpegRtsp, automation, sipServer, pagingManager, openweather, objectDetection, recorder, motionClips, waypoints, airplayClient, mcpBots: new McpBots(), tenantPortal };
 
   // MCP server — exposes devices/sensors as tools for an external Claude
   // (Desktop, Claude Code, claude.ai) to query/control. Opt-in: it's a

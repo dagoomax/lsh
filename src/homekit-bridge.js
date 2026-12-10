@@ -978,7 +978,12 @@ function addMc6ThermostatService(accessory, name, deviceKey, store, writeCapabil
     .onGet(hkState)
     .onSet(async (v) => {
       if (!writeCapability) return;
-      await writeCapability('onoff', v === 0 ? 'off' : 'on', []);
+      try {
+        await writeCapability('onoff', v === 0 ? 'off' : 'on', []);
+      } catch (err) {
+        console.error(`[HomeKit] ${name}: ${v === 0 ? 'off' : 'on'} failed: ${err.message}`);
+        throw new hap.HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+      }
       store.update(onPath, v === 0 ? 0 : 1);
     });
   svc.getCharacteristic(C.CurrentTemperature)
@@ -988,7 +993,13 @@ function addMc6ThermostatService(accessory, name, deviceKey, store, writeCapabil
     .setProps({ minValue: 5, maxValue: 35, minStep: 0.5 })
     .onGet(() => clamp(store.get(setPath) ?? 20, 5, 35))
     .onSet(async (v) => {
-      if (writeCapability) await writeCapability('setpoint', 'settemp', [v]);
+      if (!writeCapability) return;
+      try {
+        await writeCapability('setpoint', 'settemp', [v]);
+      } catch (err) {
+        console.error(`[HomeKit] ${name}: setpoint ${v} °C failed: ${err.message}`);
+        throw new hap.HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+      }
     });
   svc.getCharacteristic(C.TemperatureDisplayUnits).onGet(() => 0).onSet(() => {});
   svc.getCharacteristic(C.CurrentRelativeHumidity)
@@ -1654,6 +1665,28 @@ function startHomekitBridge(config, store, relayController, sensorRegistry, { un
       }
     }
   }
+
+  // ── Wake switches for Tuya battery cameras (cameras[i].tuyaWake) ──────────
+  // A momentary "<camera> Wake" switch per sleeping camera, for Siri, Shortcuts
+  // and Home automations — same wake-up as the dashboard button
+  // (routes/camera-wake.js); the camera then streams for ~3 min.
+  const addWakeSwitch = (cam) => {
+    const key = `camera-wake:${cam.name}`;
+    if (pool.excluded('camera', cam.name) || pool.has(key)) return;
+    const name = `${cam.name} Wake`;
+    const acc  = new Accessory(name, makeUUID(`camera-wake-${cam.name}`));
+    acc.category = Categories.SWITCH;
+    setInfo(acc, 'LSH Camera', name, `WAKE-${cam.name}`);
+    addMomentarySwitchService(acc, name, 'wake', async () => {
+      await require('./routes/camera-wake').wake(config.tuyaIpc.dir, cam.tuyaWake.deviceId);
+      console.log(`[HomeKit] Wake-up sent (${cam.name})`);
+    });
+    pool.add(acc, key);
+    console.log(`[HomeKit] Wake switch: ${name}`);
+  };
+  const wakeCams = () => (config.tuyaIpc?.dir ? (config.cameras || []).filter((c) => c.name && c.tuyaWake?.deviceId) : []);
+  for (const cam of wakeCams()) addWakeSwitch(cam);
+  adders.push(() => { for (const cam of wakeCams()) addWakeSwitch(cam) });
 
   // UniFi Protect cameras may not be discovered yet — add them when ready
   if (unifiProtect) {

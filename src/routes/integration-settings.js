@@ -33,6 +33,8 @@ const SPECS = {
   ugreen: { file: 'ugreen-client', prefix: 'ugreen/', status: 'ugreen', top: { email: 'str', password: 'secret' } },
   // fullConfig: the test client also sees mqttBroker / mqtt, for a blank host
   zigbee2mqtt: { file: 'zigbee2mqtt-client', prefix: 'zigbee2mqtt/', status: 'zigbee2mqtt', fullConfig: true, top: { baseTopic: 'str', host: 'str', port: 'num', username: 'str', password: 'secret' } },
+  // Modbus TCP thermostats only; MQTT ones (no host) are kept as they are (keepRows)
+  mc6: { file: 'mc6-client', prefix: 'mc6/', status: 'mc6', list: { host: 'host', name: 'str', port: 'num', unitId: 'num', pollInterval: 'num', mac: 'str' }, keepRows: (d) => !d.host },
   ankerSolix: { file: 'anker-solix-client', prefix: 'anker/', status: 'ankerSolix', list: { host: 'host', port: 'num', unitId: 'num', name: 'str' }, top: { pollInterval: 'num' } },
 };
 
@@ -123,6 +125,10 @@ module.exports = function register(router, ctx) {
       const found = [];
       const Client = require(`../${s.file}`);
       client = new Client({ ...(s.fullConfig ? file : {}), [it.expose]: cfg }, { update() {}, set() {}, get() { return null } }, { registerDevice: (d) => found.push(d.label), devices: new Map(), emit() {} });
+      if (typeof client.test === 'function') {
+        const seen = await client.test();
+        return res.json({ success: true, data: { devices: seen }, message: `Connected — ${seen.join(', ')}` });
+      }
       if (typeof client._pollImpl === 'function') {
         client.startPolling = () => Promise.race([client._pollImpl(true), new Promise((_, rej) => setTimeout(() => rej(new Error('No answer within 20 s')), 20000))]);
       }
@@ -143,6 +149,7 @@ module.exports = function register(router, ctx) {
     try {
       current = readConfigFile();
       cfg = cleanConfig(s, req.body?.config || {}, current[it.expose] || {});
+      if (s.keepRows) cfg.devices = [...cfg.devices, ...(current[it.expose]?.devices || []).filter(s.keepRows)];
       writeConfigFile({ ...current, [it.expose]: { ...(current[it.expose] || {}), ...cfg, ...(s.list ? { devices: cfg.devices } : {}) } });
     } catch (err) {
       return res.status(err.message.includes('required') || err.message.includes('host') ? 400 : 500).json({ success: false, error: err.message });
