@@ -33,6 +33,7 @@ const ROUTE_GROUPS = [
   require('./routes/simulators'),
   require('./routes/camera-ptz'),
   require('./routes/recordings'),
+  require('./routes/motion-clips'),
   require('./routes/camera-wake'),
   require('./routes/camera-ptz-presets'),
   require('./routes/camera-waypoints'),

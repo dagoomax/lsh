@@ -148,6 +148,20 @@ function weightOf(cfg, cls) {
   return typeof w === 'number' ? w : 1;
 }
 
+// objectDetection.cameras[].pollInterval — per-camera override of the global
+// pollInterval. Kept per camera on purpose: polling an onlyWhenAwake camera
+// faster than mediamtx's sourceOnDemandCloseAfter (10 s) would keep it awake.
+function pollMs(cfg, cam) {
+  return Math.max(Number(cam?.pollInterval) || cfg.pollInterval || 15, 5) * 1000;
+}
+
+// objectDetection.cameras[].classes — allow-list of COCO classes; anything
+// else is dropped entirely (no sensor, log entry, flow or recording).
+// Missing/empty = all 80 classes.
+function classAllowed(cam, cls) {
+  return !Array.isArray(cam.classes) || !cam.classes.length || cam.classes.includes(cls);
+}
+
 function slugify(name) {
   return (name || 'camera').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'camera';
 }
@@ -262,7 +276,7 @@ class ObjectDetectionClient {
     this._camFail = new Map() // camera url → { fails, skipUntil }
     console.log(`[ObjectDetection] Watching ${cams.length} camera(s) — models load with the first frame`);
 
-    const ms = Math.max(cfg.pollInterval || 15, 5) * 1000;
+    const ms = Math.min(...cams.map((c) => pollMs(cfg, c)));
     this._timer = setInterval(() => this._pollAll(cams), ms);
     this._pollAll(cams);
   }
@@ -360,8 +374,19 @@ class ObjectDetectionClient {
     const minConfidence = cfg.minConfidence ?? 0.5;
     const clearAfterMs  = Math.max(cfg.pollInterval || 15, 5) * 2 * 1000;
 
+    // The timer ticks at the fastest camera's interval; each camera is only
+    // polled when its own interval has passed and its last poll has finished.
+    this._nextPoll ||= new Map();
+    this._polling  ||= new Set();
+    const tick = Date.now();
+    const due = cams.filter((c) => !this._polling.has(c.url) && tick >= (this._nextPoll.get(c.url) || 0));
+    for (const c of due) {
+      this._nextPoll.set(c.url, tick + pollMs(cfg, c) - 500); // 500 ms slack for timer jitter
+      this._polling.add(c.url);
+    }
+
     let anyOk = false;
-    await Promise.all(cams.map(async (cam) => {
+    await Promise.all(due.map(async (cam) => {
       const camName = cam.name || 'Camera';
       const camSlug = slugify(camName);
       // a camera that keeps failing is retried less and less often (15 s → 10 min)
@@ -391,7 +416,7 @@ class ObjectDetectionClient {
         finally { tensor.dispose(); }
         anyOk = true;
 
-        const rawKept = predictions.filter((p) => p.score >= minConfidence);
+        const rawKept = predictions.filter((p) => p.score >= minConfidence && classAllowed(cam, p.class));
         if (this._petModel) {
           for (const p of rawKept) {
             if (PET_CLASSES.has(p.class)) p.petVerification = await this._verifyPet(raw, p);
@@ -410,7 +435,7 @@ class ObjectDetectionClient {
           seenThisPoll.add(p.class);
           this._onDetected(camName, camSlug, p.class, p.score, p.petVerification);
         }
-        this._updateLingerTracking(cfg, camName, camSlug, seenThisPoll);
+        this._updateLingerTracking({ ...cfg, lingerThreshold: cam.lingerThreshold || cfg.lingerThreshold }, camName, camSlug, seenThisPoll);
 
         // Published every poll — including an empty array — so the
         // dashboard overlay clears itself the moment nothing's left in
@@ -427,7 +452,7 @@ class ObjectDetectionClient {
       } catch (err) {
         console.error(`[ObjectDetection] "${camName}" failed: ${err.message}`);
       }
-    }));
+    }).map((p, i) => p.finally(() => this._polling.delete(due[i].url))));
 
     // Auto-clear `detected` for categories not seen in the last couple of polls.
     const now = Date.now();
@@ -454,7 +479,7 @@ class ObjectDetectionClient {
       }
     }
 
-    platformStatus.set('objectDetection', anyOk);
+    if (due.length) platformStatus.set('objectDetection', anyOk);
   }
 
   // Crops the prediction's bbox and runs it through MobileNet for a breed
@@ -703,5 +728,7 @@ class ObjectDetectionClient {
 
 module.exports = ObjectDetectionClient;
 module.exports.slugify = slugify;
+module.exports.pollMs = pollMs;
+module.exports.classAllowed = classAllowed;
 module.exports.rawToTensor = rawToTensor;
 module.exports.MODEL_BASES = MODEL_BASES;

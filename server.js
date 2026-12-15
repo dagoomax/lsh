@@ -338,6 +338,9 @@ async function main() {
       res.status(500).send('API docs unavailable — run: npm run openapi');
     }
   });
+  // Motion clips browser (data and video: src/routes/motion-clips.js)
+  app.get('/motion-clips', (req, res) =>
+    res.sendFile(path.join(__dirname, 'src', 'motion-clips.html'), { headers: { 'Cache-Control': NO_STORE } }));
   // User-authored CSS (Settings → Interface → Custom CSS), referenced by a
   // real <link> tag in the dashboard's <head> — public/unauthenticated so
   // it applies on the sign-in screen too, and loads before first paint

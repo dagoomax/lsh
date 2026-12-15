@@ -47,6 +47,9 @@ module.exports = function register(router, ctx) {
         objectDetectionCfg.cameras = cameras
           .filter((c) => c && c.name && c.url)
           .map((c) => ({
+            // keep per-camera options the form doesn't know (classes,
+            // pollInterval, onlyWhenAwake, …); model is the form's to clear
+            ...(({ model, ...rest }) => rest)((current.objectDetection?.cameras || []).find((p) => p.name === String(c.name).trim()) || {}),
             name: String(c.name).trim(), url: String(c.url).trim(),
             ...(c.model ? { model: String(c.model).trim() } : {}),
           }));
