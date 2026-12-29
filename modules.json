@@ -223,7 +223,7 @@
         "src/unifi-protect-client.js"
       ],
       "deps": {
-        "ws": "^7.5.11"
+        "ws": "^7.5.14"
       }
     },
     "yale": {
@@ -720,7 +720,7 @@
         "src/loxone-client.js"
       ],
       "deps": {
-        "ws": "^7.5.11"
+        "ws": "^7.5.14"
       }
     },
     "vitodens": {
@@ -906,7 +906,7 @@
         "src/ocpp-server.js"
       ],
       "deps": {
-        "ws": "^7.5.11"
+        "ws": "^7.5.14"
       }
     },
     "dreame": {
@@ -1006,7 +1006,7 @@
         "src/music-assistant-client.js"
       ],
       "deps": {
-        "ws": "^7.5.11"
+        "ws": "^7.5.14"
       }
     },
     "helvar": {
@@ -1031,7 +1031,7 @@
         "src/polling-client.js"
       ],
       "deps": {
-        "ws": "^7.5.11"
+        "ws": "^7.5.14"
       }
     },
     "unifi-access": {
@@ -1045,7 +1045,7 @@
         "src/unifi-access-client.js"
       ],
       "deps": {
-        "ws": "^7.5.11"
+        "ws": "^7.5.14"
       }
     },
     "unifi-play": {
@@ -1220,7 +1220,7 @@
         "src/lgwebos-pairing.json"
       ],
       "deps": {
-        "ws": "^7.5.11"
+        "ws": "^7.5.14"
       }
     },
     "ezviz": {
@@ -1371,7 +1371,7 @@
         "src/zwave-js-client.js"
       ],
       "deps": {
-        "ws": "^7.5.11"
+        "ws": "^7.5.14"
       }
     },
     "zwave-usb": {
@@ -1639,7 +1639,7 @@
         "src/ugreen-client.js"
       ],
       "deps": {
-        "ws": "^7.5.11"
+        "ws": "^7.5.14"
       }
     },
     "anker-solix": {
@@ -1806,7 +1806,7 @@
         "src/homeassistant-client.js"
       ],
       "deps": {
-        "ws": "^7.5.11"
+        "ws": "^7.5.14"
       }
     },
     "airbnb": {
