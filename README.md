@@ -346,6 +346,7 @@ PM2's own stdout/stderr are written to `logs/pm2-out.log` and `logs/pm2-error.lo
 | `mobotix` | No | MOBOTIX cameras / IP video door stations (proxied snapshots + RTSP + rcontrol outputs / door relay) |
 | `axis` | No | Axis IP cameras via VAPIX (proxied snapshots + RTSP + Digest auth, PTZ, I/O relay outputs) |
 | `objectDetection` | No | Local object detection (TensorFlow.js COCO-SSD) for RTSP cameras with no on-device AI of their own |
+| `motionClips` | No | Short clips recorded while object detection sees something, with their own page at `/motion-clips` |
 | `relays` | No | Victron relay index + display name |
 | `homekit` | No | HomeKit bridge — requires `hap-nodejs` npm package |
 | `matter` | No | Matter/Thread — `matter.bridge` exposes LSH devices to Matter controllers (Apple/Google/Alexa/SmartThings), `matter.controller` connects to already-commissioned Matter/Thread devices (see the `matter` section below) |
@@ -2506,6 +2507,18 @@ Controls **MC6-based mini-split / AC controllers** (the WiFi-to-IR bridge boards
 
 **Sensors:** temperature, humidity, setpoint (5-35°C, controllable), mode (`cool`/`heat`/`fan_only`/`dry`, read-only), fan speed (`high`/`medium`/`low`/`auto`, read-only), on/off (controllable). Bridged to HomeKit as a temperature sensor.
 
+**Wi-Fi thermostats over Modbus TCP:** an MC6 thermostat with a `host` is read directly on the local network, without MQTT (`broker` can be left out). Switch it to Wi-Fi Modbus TCP mode first. Add it in **Settings → Heating controllers & MC6**, where **Test** reads each thermostat once, or in `config.json`:
+
+```json
+"mc6": {
+  "devices": [
+    { "host": "192.168.0.101", "name": "Living room", "port": 502, "unitId": 1, "pollInterval": 10, "mac": "483FDA980FF9" }
+  ]
+}
+```
+
+Only `host` is required. It adds a floor temperature sensor and shows up in HomeKit as a thermostat. `mac` names the device; without it the host does, so keep it once set, or HomeKit and the schedules lose the thermostat. The thermostat serves one connection at a time, so LSH queues polls, commands and tests. It refuses changes while its screen is in standby; the error then says so, and HomeKit shows the command as failed.
+
 **Timers & schedules:** each device supports a one-shot countdown timer and any number of recurring daily on/off schedule entries, driven via REST (no Settings UI yet — see `docs/lsh-api-endpoints.md`):
 
 ```
@@ -2838,6 +2851,8 @@ Tuya / Smart Life cameras get the same pad with `"tuyaPtz": { "deviceId": "bf03�
 
 In HomeKit, a camera with `onvif` or `tuyaPtz` gets four switches, **Left / Right / Up / Down**: turning one on moves the camera for `ptzStepMs` (default 1000, 200–5000), stops it, and the switch turns itself off again.
 
+**Battery cameras (Tuya).** A Tuya / Smart Life camera that sleeps between uses gets `"tuyaWake": { "deviceId": "bf03…" }`, together with a top-level `"tuyaIpc": { "dir": "/path/to/tuya-ipc-terminal" }` (the bridge must support `cameras wake <deviceId>`). LSH then wakes it when its live view opens, the camera window gets a **Wake** button that wakes it again and reconnects, and HomeKit gets a momentary **`<camera>` Wake** switch for Siri and automations. The camera streams for about 3 minutes after its last viewer. Snapshots don't wake it, because polling would drain the battery. Its SD-card recordings are listed too; each clip you play is copied to the archive (`tuyaIpc.archiveDir`), so it plays from disk next time. API: `POST /api/camera/wake/:idx`, where `:idx` is the camera's position in `cameras`, from 0.
+
 **Waypoints.** Every camera with `tuyaPtz` or `onvif` gets **Waypoints** in its camera window (`src/ptz-waypoints.js`). To make one, aim the camera and press *Save this view*; click a saved view's thumbnail to go back to it.
 
 A waypoint is a picture, not a timed move. On Tuya cameras a quarter-second press already turns about 15°, and the cloud delays both start and stop, so timed moves don't land in the same place twice. To go to a waypoint, LSH compares the live frame with the saved one, measures how far the view is off, presses the PTZ in proportion, and looks again until the view lines up:
@@ -2877,6 +2892,34 @@ GET    /api/recordings/:cam/:day             that day's clips
 GET    /api/recordings/:cam/:day/:id.mp4     a clip (range requests) — :id.jpg its thumbnail
 DELETE /api/recordings/:cam/:day/:id         delete a clip (admin)
 POST   /api/recordings/:cam/record           { "seconds": 30 } record now (admin)
+```
+
+### `motionClips`
+
+```json
+"motionClips": {
+  "cameras": ["Wejście"],
+  "seconds": 30,
+  "dir": "~/motion-clips",
+  "keepDays": 14
+}
+```
+
+Fixed-length MP4 clips from manual cameras with an RTSP `url`, recorded back to back for as long as [`objectDetection`](#objectdetection) reports something on the camera. They have their own page at **`/motion-clips`**, linked as **Clips** in the dashboard once a camera records: a timeline of the day, clips that follow each other joined into one event, a player and downloads, in the dashboard's language. Requires `ffmpeg`.
+
+It is separate from [`cameras[].record`](#camera-recordings-camerasrecord), which makes one clip per motion and shows it in the camera window. A camera set up for both is recorded twice.
+
+- `cameras` — camera names from the `cameras` list (default: every camera in `objectDetection.cameras`). A camera must also be watched by object detection, otherwise nothing triggers it
+- `seconds` — clip length (default 30)
+- `dir` — where clips go (default `~/motion-clips`): `<dir>/<camera>/<YYYY-MM-DD>/<HH-MM-SS>.mp4`
+- `keepDays` — older days are deleted (default 14, `0` keeps everything)
+
+A clip starts when detection reports, so it can begin up to one `pollInterval` after the motion. Changes need a restart.
+
+```
+GET /api/motion-clips                        cameras with clip length and days
+GET /api/motion-clips/:cam/:day              that day's clips, newest first
+GET /api/motion-clips/:cam/:day/:file        a clip (range requests; ?download=1 saves it)
 ```
 
 ### `reolink`
@@ -2988,6 +3031,9 @@ Deliberately uses the pure-JS `@tensorflow/tfjs` CPU backend rather than `@tenso
 - `minConfidence` — 0–1 confidence threshold to count as a detection (default 0.5)
 - `model` — which COCO-SSD base model to run **by default**: `lite_mobilenet_v2` (default, fastest), `mobilenet_v2` (more accurate, slower), or `mobilenet_v1` (smallest download). Changeable live from **Settings → 📷 Cameras → AI Camera Detection** — picking a model downloads it fresh from its CDN and validates it loads before saving, so a bad/offline pick doesn't silently break detection on next restart. Weights aren't vendored, so every option is fetched over the network the first time it's selected (`GET`/`POST /api/settings/object-detection/model`)
 - `cameras[].model` — optional per-camera override of the base model above, same three ids — a camera that mostly needs to know "was anyone there" can run the fastest model while one you actually want accurate breed/vehicle guesses from runs `mobilenet_v2`. Leave unset to use the default. Editable per-camera from the same Settings card; all distinct models in use (default + every override) are preloaded at startup so no poll ever blocks on a cold download
+- `cameras[].pollInterval` — seconds between polls for this camera only (min 5); others keep the global value. `detected` clears after two of the camera's own polls
+- `cameras[].classes` — only report these classes on this camera, e.g. `["person", "cat"]`. Anything else is dropped completely: no sensor, event, Flow or recording. Missing or empty = all 80
+- `cameras[].lingerThreshold` — this camera's own `lingerThreshold`, see below
 - `autoCreateFlows` — set `false` to skip the auto-generated Flow described below
 - `lingerClasses` — classes to also track for "lingering" (default `["cat"]`) — see below
 - `lingerThreshold` — consecutive polls a class must be seen for to count as lingering (min enforced: 2, default 3 — roughly 30–45s at the default poll interval)

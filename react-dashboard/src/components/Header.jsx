@@ -1,6 +1,7 @@
 import { musicPlaying, openMusic } from './MusicHub'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { LANGUAGES, getLang, setLang, gt } from '../i18n'
+import { useMotionClips, MOTION_CLIPS_URL } from '../hooks/useMotionClips'
 import { MonitorIcon, BroadcastIcon, LockIcon, SunIcon, MoonIcon } from './Icons'
 
 // Every entry is an in-app view (App.jsx VIEWS); href is the view's own URL
@@ -37,6 +38,7 @@ function MusicButton({ style }) {
 export default function Header({ connection, connected, onLock, onOpenSettings, onOpenWall, onOpenCssEditor, onOpenClaudeCode, onOpenTerminal, onOpenView, pagingRoomCount, pagingMessageCount, onTogglePaging }) {
   // Optional nav entries (only: <feature>) show once the server says the feature is set up
   const [features, setFeatures] = useState({})
+  const motionClips = useMotionClips()
   useEffect(() => {
     fetch('/api/apple-music/status', { credentials: 'include' }).then((r) => r.json())
       .then((j) => setFeatures((f) => ({ ...f, appleMusic: !!j?.data?.configured }))).catch(() => {})
@@ -126,6 +128,7 @@ export default function Header({ connection, connected, onLock, onOpenSettings, 
             {gt('nav_' + label.toLowerCase(), label)}
           </a>
         ))}
+        {motionClips && <a href={MOTION_CLIPS_URL}>{gt('nav_clips', 'Clips')}</a>}
         {showCssEditorLink && (
           <a href="#" onClick={(e) => {
             if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return

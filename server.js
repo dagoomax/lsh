@@ -338,6 +338,9 @@ async function main() {
       res.status(500).send('API docs unavailable — run: npm run openapi');
     }
   });
+  // Motion clips browser (data and video: src/routes/motion-clips.js)
+  app.get('/motion-clips', (req, res) =>
+    res.sendFile(path.join(__dirname, 'src', 'motion-clips.html'), { headers: { 'Cache-Control': NO_STORE } }));
   // User-authored CSS (Settings → Interface → Custom CSS), referenced by a
   // real <link> tag in the dashboard's <head> — public/unauthenticated so
   // it applies on the sign-in screen too, and loads before first paint
@@ -509,7 +512,14 @@ async function main() {
     }
   }
 
-  const apiClients = { unifiProtect, reolink, kenik, mobotix, axis, yale, simulators, mqttExplorer, mqttBroker, auth, isSecure, ffmpegRtsp, automation, sipServer, pagingManager, openweather, objectDetection, recorder, waypoints, airplayClient, mcpBots: new McpBots(), tenantPortal };
+  // Motion clips — 30 s recordings when object detection sees something
+  let motionClips = null;
+  if (config.motionClips) {
+    const MotionClips = tryRequire('./src/motion-clips');
+    if (MotionClips) { motionClips = new MotionClips(config, store); motionClips.start(); }
+  }
+
+  const apiClients = { unifiProtect, reolink, kenik, mobotix, axis, yale, simulators, mqttExplorer, mqttBroker, auth, isSecure, ffmpegRtsp, automation, sipServer, pagingManager, openweather, objectDetection, recorder, motionClips, waypoints, airplayClient, mcpBots: new McpBots(), tenantPortal };
 
   // MCP server — exposes devices/sensors as tools for an external Claude
   // (Desktop, Claude Code, claude.ai) to query/control. Opt-in: it's a

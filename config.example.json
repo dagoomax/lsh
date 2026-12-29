@@ -398,6 +398,12 @@
     "minConfidence": 0.5,
     "autoCreateFlows": true
   },
+  "motionClips": {
+    "cameras": ["Wejście"],
+    "seconds": 30,
+    "dir": "~/motion-clips",
+    "keepDays": 14
+  },
   "airplay": {
     "enabled": true,
     "speakers": [

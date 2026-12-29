@@ -6,7 +6,15 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+- **Motion clips** (module `motion-clips`, config key `motionClips`): fixed-length clips recorded back to back while object detection sees something, with their own page at `/motion-clips` (day timeline, clips joined into events, player, downloads; seven languages) and a **Clips** link in the dashboard. `GET /api/motion-clips`, `/api/motion-clips/:cam/:day`, `/api/motion-clips/:cam/:day/:file`.
+- **Wake battery cameras** — `cameras[].tuyaWake` wakes a sleeping Tuya camera when its live view opens, adds a **Wake** button to the camera window and a momentary HomeKit switch. `POST /api/camera/wake/:idx`. SD-card recordings now work on these cameras too.
+- **Object detection per camera** — `objectDetection.cameras[]` takes its own `pollInterval`, `classes` (allow-list) and `lingerThreshold`; saving the Settings form keeps them.
+- **MC6 thermostats in Settings** — add Modbus TCP thermostats under Settings → Heating controllers & MC6, with Test.
+
 ### Fixed
+- **MC6 over Modbus TCP** — connections to one thermostat are queued, because it drops both when two overlap. A write refused while its screen is in standby now says so, and HomeKit shows the command as failed instead of done.
+- **HomeKit Secure Video log** — closing a recording logs why the Home hub closed it and how much was sent.
 - **Less memory, less idle work** — object detection loads TensorFlow (~45 MB) and its models (~140–190 MB each) only with the first frame a camera actually delivers, backs off cameras that keep failing (15 s → 10 min, one ffmpeg spawn per retry), switches itself off if no model can load, and polyfills `util.isNullOrUndefined` / `util.isArray` so tfjs-node works on Node 23+. Dashboard: the home-view 3D card drops its WebGL context and cached model when scrolled out of view, renders on demand instead of every frame once it stops spinning, and uses a smaller shadow map and pixel ratio in the card; the music visualizer pauses off screen / in a hidden tab and redraws at 4 fps when idle.
 - **Yale: no more login hammering** — a rejected login (bad password, missing verification or token) now backs off 5 min, doubling up to 6 h, instead of retrying every poll (≈120 failed logins an hour, which risks an account lock); a successful login resets it.
 

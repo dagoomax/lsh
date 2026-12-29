@@ -68,6 +68,11 @@ function buildStreamingOptions(twoWayAudio) {
 // reference camera example — a recording just starts a beat later than a
 // camera with a real continuous ring-buffer would, rather than including
 // the few seconds before motion was detected.
+const HKSV_CLOSE_REASON = {
+  0: 'normal', 1: 'not allowed', 2: 'busy', 3: 'cancelled', 4: 'unsupported',
+  5: 'unexpected failure', 6: 'timeout', 7: 'bad data', 8: 'protocol error', 9: 'invalid configuration',
+};
+
 function buildRecordingOptions() {
   return {
     prebufferLength: 4000,
@@ -604,6 +609,8 @@ class CameraDelegate {
 
     const motion = this.controller?.motionService;
     let pending = [];
+    const t0 = Date.now();
+    this._recStats = { streamId, t0, fragments: 0, bytes: 0, firstMs: null };
     try {
       for await (const box of server.generator()) {
         pending.push(box.header, box.data);
@@ -611,6 +618,10 @@ class CameraDelegate {
 
         const fragment = Buffer.concat(pending);
         pending = [];
+        const st = this._recStats;
+        if (st.firstMs === null) st.firstMs = Date.now() - t0;
+        st.fragments++;
+        st.bytes += fragment.length;
         const stillDetected = motion ? motion.getCharacteristic(Characteristic.MotionDetected).value : true;
         const isLast = !stillDetected;
         yield { data: fragment, isLast };
@@ -628,13 +639,24 @@ class CameraDelegate {
     }
   }
 
-  closeRecordingStream(streamId, _reason) {
+  closeRecordingStream(streamId, reason) {
+    // reason: HDSProtocolSpecificErrorReason from the Home hub (0 normal,
+    // 1 not allowed, 2 busy, 3 cancelled, 4 unsupported, 5 unexpected failure,
+    // 6 timeout, 7 bad data, 8 protocol error, 9 invalid configuration)
+    const st = this._recStats;
+    if (st && st.streamId === streamId) {
+      const name = HKSV_CLOSE_REASON[reason] ?? (reason === undefined ? 'by LSH' : `code ${reason}`);
+      console.log(`[HomeKit Cam] Recording closed (${this.cam.name}): ${name} after ${((Date.now() - st.t0) / 1000).toFixed(1)}s, `
+        + `${st.fragments} fragment(s), ${(st.bytes / 1024).toFixed(0)} KiB, first fragment at ${st.firstMs ?? '-'} ms`);
+      if (reason !== undefined && reason !== 0) cameraLog.push(this.cam.name, 'recording', `HKSV recording rejected by Home hub: ${name}`);
+      this._recStats = null;
+    }
     this._recordingServer?.destroy();
     this._recordingServer = null;
   }
 
   acknowledgeStream(streamId) {
-    this.closeRecordingStream(streamId);
+    this.closeRecordingStream(streamId, 0);   // hub confirmed the final fragment
   }
 }
 

@@ -3,13 +3,14 @@ import {
   resolveIcon, CAT_ICON_COMPONENT, GridPowerIcon,
   SwitchOutletIcon, BulbIcon, ShutterIcon, ThermometerIcon,
   HumidityIcon, MotionIcon, DoorIcon, SecurityIcon, PlugIcon, SensorIcon, RelayIcon, MyIcon,
-  BatteryIcon, SignalIcon, PowerIcon, StarIcon,
+  BatteryIcon, SignalIcon, PowerIcon, StarIcon, CameraIcon,
 } from './Icons'
 // the device popup and the Graphs tab load on first use (prefetched when the browser is idle)
 const loadModal = () => import('./DeviceModal')
 const DeviceModal = lazy(loadModal)
 const StatsView   = lazy(() => import('./StatsView'))
 import { gt }      from '../i18n'
+import { useMotionClips, MOTION_CLIPS_URL } from '../hooks/useMotionClips'
 import { flowTemperature, curveParams } from '../heatingCurve'
 import { acView, acSummary, acText, fmtTemp, MODE_COLOR } from '../acModel'
 import { EDIT_EMOJI } from '../emoji'
@@ -1437,6 +1438,7 @@ export default function DeviceList({ devices, energy, roomsMeta = {}, onToggleRe
   }
 
   // ── Customisable home view (the "All" tab) ──
+  const motionClips = useMotionClips()
   const guide = useGuide()
   const roomService = useRoomService()
   const laundry = useLaundry()
@@ -1639,6 +1641,12 @@ export default function DeviceList({ devices, energy, roomsMeta = {}, onToggleRe
               </button>
             )
           })}
+          {motionClips && (
+            <a href={MOTION_CLIPS_URL} className="cat-pill" data-active="false" style={{ textDecoration:'none' }}>
+              <CameraIcon size={13} color="var(--text3)" />
+              {gt('nav_clips', 'Clips')}
+            </a>
+          )}
         </div>
 
         {/* Desktop header row (hidden on mobile via CSS) */}
