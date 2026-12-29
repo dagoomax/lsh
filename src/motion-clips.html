@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0e0c08">
-<title>Klipy z kamer</title>
+<title>Camera clips</title>
 <link rel="icon" href="/logo.svg">
 <script>
 // same light/dark choice as the dashboard
@@ -92,30 +92,84 @@ h2{font-size:1.15rem;margin:30px 0 12px}
 <body>
 <main>
 <header>
-  <a class="round" href="/react/" aria-label="Wróć do panelu LSH"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
-  <h1 id="title">Klipy</h1>
+  <a class="round" href="/react/" data-label="back" aria-label="Back to the LSH dashboard"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1 id="title" data-t="title">Clips</h1>
   <span id="sum"></span>
 </header>
 <div id="cams" hidden></div>
-<p id="msg" role="status">Wczytuję klipy…</p>
-<section id="stage" hidden aria-label="Odtwarzacz">
+<p id="msg" role="status" data-t="loading">Loading clips…</p>
+<section id="stage" hidden data-label="player" aria-label="Player">
   <canvas id="glow" width="32" height="18" aria-hidden="true"></canvas>
   <video id="v" controls playsinline preload="metadata"></video>
   <div id="segs"></div>
   <div id="info">
     <div><div id="clock" class="num"></div><p id="what"></p></div>
-    <button class="round" id="older" aria-label="Wcześniejsze zdarzenie" title="Wcześniejsze"><svg viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6zM6 6v12"/></svg></button>
-    <button class="round" id="newer" aria-label="Późniejsze zdarzenie" title="Późniejsze"><svg viewBox="0 0 24 24"><path d="M6 6l8 6-8 6zM18 6v12"/></svg></button>
-    <a class="round" id="dl" aria-label="Pobierz ten klip" title="Pobierz"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
+    <button class="round" id="older" data-label="olderLong" data-title="older" aria-label="Earlier event" title="Earlier"><svg viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6zM6 6v12"/></svg></button>
+    <button class="round" id="newer" data-label="newerLong" data-title="newer" aria-label="Later event" title="Later"><svg viewBox="0 0 24 24"><path d="M6 6l8 6-8 6zM18 6v12"/></svg></button>
+    <a class="round" id="dl" data-label="saveLong" data-title="save" aria-label="Download this clip" title="Download"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
   </div>
 </section>
 <div id="day" aria-hidden="true" hidden><div id="sky"></div><div id="tip" class="num" hidden></div></div>
-<nav id="days" aria-label="Dzień"></nav>
+<nav id="days" data-label="day" aria-label="Day"></nav>
 <div id="list"></div>
 </main>
 <script>
+/* ── texts: same language choice as the dashboard (localStorage 'lsh-lang') ── */
+const TEXT = {
+  en: { title: 'Clips', page: 'Camera clips', back: 'Back to the LSH dashboard', player: 'Player', loading: 'Loading clips…', older: 'Earlier', olderLong: 'Earlier event', newer: 'Later', newerLong: 'Later event',
+    save: 'Download', saveLong: 'Download this clip', day: 'Day', today: 'Today', yesterday: 'Yesterday', signIn: 'sign-in required', failed: 'Could not load the clips: {error}. Reload the page to try again.',
+    clipOf: 'Clip {i} of {n}, {time}', broken: 'This clip can’t be played. Pick another one or download the file.', play: 'Play the event from {time}, {length}', sec: '{n} s', min: '{n} min',
+    evening: 'Evening', afternoon: 'Afternoon', morning: 'Morning', night: 'Night', noDay: 'No clips from this day.', noClips: 'This camera has not recorded any clips yet. They will show up here once it sees motion.', noCams: 'No camera records clips.',
+    clips: { one: '{n} clip', other: '{n} clips' }, events: { one: '{n} event', other: '{n} events' } },
+  pl: { title: 'Klipy', page: 'Klipy z kamer', back: 'Wróć do panelu LSH', player: 'Odtwarzacz', loading: 'Wczytuję klipy…', older: 'Wcześniejsze', olderLong: 'Wcześniejsze zdarzenie', newer: 'Późniejsze', newerLong: 'Późniejsze zdarzenie',
+    save: 'Pobierz', saveLong: 'Pobierz ten klip', day: 'Dzień', today: 'Dziś', yesterday: 'Wczoraj', signIn: 'wymagane logowanie', failed: 'Nie udało się wczytać klipów: {error}. Odśwież stronę, żeby spróbować ponownie.',
+    clipOf: 'Klip {i} z {n}, {time}', broken: 'Tego klipu nie da się odtworzyć. Wybierz inny albo pobierz plik.', play: 'Odtwórz zdarzenie z {time}, {length}', sec: '{n} s', min: '{n} min',
+    evening: 'Wieczór', afternoon: 'Popołudnie', morning: 'Rano', night: 'Noc', noDay: 'Z tego dnia nie ma klipów.', noClips: 'Ta kamera nie nagrała jeszcze żadnego klipu. Pojawią się tu, gdy wykryje ruch.', noCams: 'Żadna kamera nie nagrywa klipów.',
+    clips: { one: '{n} klip', few: '{n} klipy', other: '{n} klipów' }, events: { one: '{n} zdarzenie', few: '{n} zdarzenia', other: '{n} zdarzeń' } },
+  de: { title: 'Clips', page: 'Kamera-Clips', back: 'Zurück zum LSH-Dashboard', player: 'Player', loading: 'Clips werden geladen…', older: 'Früher', olderLong: 'Früheres Ereignis', newer: 'Später', newerLong: 'Späteres Ereignis',
+    save: 'Herunterladen', saveLong: 'Diesen Clip herunterladen', day: 'Tag', today: 'Heute', yesterday: 'Gestern', signIn: 'Anmeldung erforderlich', failed: 'Clips konnten nicht geladen werden: {error}. Lade die Seite neu, um es noch einmal zu versuchen.',
+    clipOf: 'Clip {i} von {n}, {time}', broken: 'Dieser Clip lässt sich nicht abspielen. Wähle einen anderen oder lade die Datei herunter.', play: 'Ereignis von {time} abspielen, {length}', sec: '{n} s', min: '{n} min',
+    evening: 'Abend', afternoon: 'Nachmittag', morning: 'Morgen', night: 'Nacht', noDay: 'Keine Clips von diesem Tag.', noClips: 'Diese Kamera hat noch keine Clips aufgenommen. Sie erscheinen hier, sobald sie Bewegung erkennt.', noCams: 'Keine Kamera nimmt Clips auf.',
+    clips: { one: '{n} Clip', other: '{n} Clips' }, events: { one: '{n} Ereignis', other: '{n} Ereignisse' } },
+  fr: { title: 'Clips', page: 'Clips des caméras', back: 'Retour au tableau de bord LSH', player: 'Lecteur', loading: 'Chargement des clips…', older: 'Précédent', olderLong: 'Événement précédent', newer: 'Suivant', newerLong: 'Événement suivant',
+    save: 'Télécharger', saveLong: 'Télécharger ce clip', day: 'Jour', today: 'Aujourd’hui', yesterday: 'Hier', signIn: 'connexion requise', failed: 'Impossible de charger les clips : {error}. Rechargez la page pour réessayer.',
+    clipOf: 'Clip {i} sur {n}, {time}', broken: 'Ce clip est illisible. Choisissez-en un autre ou téléchargez le fichier.', play: 'Lire l’événement de {time}, {length}', sec: '{n} s', min: '{n} min',
+    evening: 'Soir', afternoon: 'Après-midi', morning: 'Matin', night: 'Nuit', noDay: 'Aucun clip ce jour-là.', noClips: 'Cette caméra n’a encore enregistré aucun clip. Ils apparaîtront ici dès qu’elle détectera un mouvement.', noCams: 'Aucune caméra n’enregistre de clips.',
+    clips: { one: '{n} clip', other: '{n} clips' }, events: { one: '{n} événement', other: '{n} événements' } },
+  es: { title: 'Clips', page: 'Clips de las cámaras', back: 'Volver al panel de LSH', player: 'Reproductor', loading: 'Cargando clips…', older: 'Anterior', olderLong: 'Evento anterior', newer: 'Siguiente', newerLong: 'Evento siguiente',
+    save: 'Descargar', saveLong: 'Descargar este clip', day: 'Día', today: 'Hoy', yesterday: 'Ayer', signIn: 'hay que iniciar sesión', failed: 'No se pudieron cargar los clips: {error}. Recarga la página para volver a intentarlo.',
+    clipOf: 'Clip {i} de {n}, {time}', broken: 'Este clip no se puede reproducir. Elige otro o descarga el archivo.', play: 'Reproducir el evento de las {time}, {length}', sec: '{n} s', min: '{n} min',
+    evening: 'Noche', afternoon: 'Tarde', morning: 'Mañana', night: 'Madrugada', noDay: 'No hay clips de este día.', noClips: 'Esta cámara aún no ha grabado ningún clip. Aparecerán aquí cuando detecte movimiento.', noCams: 'Ninguna cámara graba clips.',
+    clips: { one: '{n} clip', other: '{n} clips' }, events: { one: '{n} evento', other: '{n} eventos' } },
+  it: { title: 'Clip', page: 'Clip delle telecamere', back: 'Torna al pannello LSH', player: 'Lettore', loading: 'Carico le clip…', older: 'Precedente', olderLong: 'Evento precedente', newer: 'Successivo', newerLong: 'Evento successivo',
+    save: 'Scarica', saveLong: 'Scarica questa clip', day: 'Giorno', today: 'Oggi', yesterday: 'Ieri', signIn: 'accesso richiesto', failed: 'Impossibile caricare le clip: {error}. Ricarica la pagina per riprovare.',
+    clipOf: 'Clip {i} di {n}, {time}', broken: 'Questa clip non si può riprodurre. Scegline un’altra o scarica il file.', play: 'Riproduci l’evento delle {time}, {length}', sec: '{n} s', min: '{n} min',
+    evening: 'Sera', afternoon: 'Pomeriggio', morning: 'Mattina', night: 'Notte', noDay: 'Nessuna clip di questo giorno.', noClips: 'Questa telecamera non ha ancora registrato clip. Appariranno qui quando rileverà un movimento.', noCams: 'Nessuna telecamera registra clip.',
+    clips: { one: '{n} clip', other: '{n} clip' }, events: { one: '{n} evento', other: '{n} eventi' } },
+  uk: { title: 'Кліпи', page: 'Кліпи з камер', back: 'Назад до панелі LSH', player: 'Програвач', loading: 'Завантажую кліпи…', older: 'Раніше', olderLong: 'Попередня подія', newer: 'Пізніше', newerLong: 'Наступна подія',
+    save: 'Завантажити', saveLong: 'Завантажити цей кліп', day: 'День', today: 'Сьогодні', yesterday: 'Вчора', signIn: 'потрібно увійти', failed: 'Не вдалося завантажити кліпи: {error}. Оновіть сторінку, щоб спробувати ще раз.',
+    clipOf: 'Кліп {i} з {n}, {time}', broken: 'Цей кліп неможливо відтворити. Виберіть інший або завантажте файл.', play: 'Відтворити подію о {time}, {length}', sec: '{n} с', min: '{n} хв',
+    evening: 'Вечір', afternoon: 'День', morning: 'Ранок', night: 'Ніч', noDay: 'За цей день кліпів немає.', noClips: 'Ця камера ще не записала жодного кліпу. Вони з’являться тут, коли вона помітить рух.', noCams: 'Жодна камера не записує кліпи.',
+    clips: { one: '{n} кліп', few: '{n} кліпи', other: '{n} кліпів' }, events: { one: '{n} подія', few: '{n} події', other: '{n} подій' } },
+};
+const pickLang = () => {
+  let l; try { l = localStorage.getItem('lsh-lang'); } catch {}
+  l = l || (navigator.language || 'en').slice(0, 2).toLowerCase();
+  return TEXT[l] ? l : 'en';
+};
+const LANG = pickLang(), LOCALE = LANG === 'en' && !/^en/i.test(navigator.language || '') ? 'en-GB' : LANG === (navigator.language || '').slice(0, 2).toLowerCase() ? navigator.language : LANG;
+const fill = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+const t = (key, vars) => fill(TEXT[LANG][key], vars);
+const rules = new Intl.PluralRules(LANG);
+const count = (key, n) => { const f = TEXT[LANG][key]; return fill(f[rules.select(n)] || f.other, { n }); };
+document.documentElement.lang = LANG;
+document.title = t('page');
+document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
+document.querySelectorAll('[data-label]').forEach((e) => e.setAttribute('aria-label', t(e.dataset.label)));
+document.querySelectorAll('[data-title]').forEach((e) => { e.title = t(e.dataset.title); });
+
 const $ = (id) => document.getElementById(id), enc = encodeURIComponent, v = $('v');
-const CLIP = 30, GAP = 50; // clip length; clips starting this close together (s) are one event
+let CLIP = 30, GAP = 50; // clip length (motionClips.seconds); clips starting this close together (s) are one event
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 let cams = [], cam, day, files = [], events = [], ev = null, seg = 0, req = 0;
 
@@ -126,20 +180,19 @@ const hms = (s) => [s / 3600, s / 60 % 60, s % 60].map((n) => String(Math.floor(
 const hm = (e) => hms(e.start).slice(0, 5);
 const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
-const fmt = (d, o) => new Date(d + 'T12:00').toLocaleDateString('pl-PL', o);
-const dayLabel = (d) => d === daysAgo(0) ? 'Dziś' : d === daysAgo(1) ? 'Wczoraj' : fmt(d, { weekday: 'long' });
-const plural = (n, one, few, many) => n + ' ' + (n === 1 ? one : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? few : many);
-const length = (e) => e.files.length * CLIP < 60 ? CLIP + ' s' : (e.files.length * CLIP / 60).toLocaleString('pl-PL') + ' min';
+const fmt = (d, o) => new Date(d + 'T12:00').toLocaleDateString(LOCALE, o);
+const dayLabel = (d) => d === daysAgo(0) ? t('today') : d === daysAgo(1) ? t('yesterday') : fmt(d, { weekday: 'long' });
+const length = (e) => { const s = e.files.length * CLIP; return s < 60 ? t('sec', { n: s }) : t('min', { n: (s / 60).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) }); };
 const url = (f) => '/api/motion-clips/' + enc(cam.name) + '/' + day + '/' + f;
 
 async function api(p) {
   const r = await fetch('/api/motion-clips' + p, { credentials: 'same-origin' });
-  if (r.status === 401) { location.href = '/react/?next=' + enc('/motion-clips' + location.hash); throw new Error('wymagane logowanie'); }
+  if (r.status === 401) { location.href = '/react/?next=' + enc('/motion-clips' + location.hash); throw new Error(t('signIn')); }
   const j = await r.json();
   if (!j.success) throw new Error(j.error);
   return j.data;
 }
-const fail = (e) => say('Nie udało się wczytać klipów: ' + e.message + '. Odśwież stronę, żeby spróbować ponownie.');
+const fail = (e) => say(t('failed', { error: e.message }));
 
 function group(list) { // newest-first files → events, oldest first
   const out = [];
@@ -161,8 +214,8 @@ const seen = new IntersectionObserver((es) => es.forEach((e) => {
 function grab(src) {
   return new Promise((ok, no) => {
     const g = document.createElement('video');
-    const done = (fn, x) => { clearTimeout(t); g.onseeked = g.onerror = null; g.removeAttribute('src'); g.load(); fn(x); };
-    const t = setTimeout(() => done(no), 9000);
+    const done = (fn, x) => { clearTimeout(timer); g.onseeked = g.onerror = null; g.removeAttribute('src'); g.load(); fn(x); };
+    const timer = setTimeout(() => done(no), 9000);
     g.muted = g.playsInline = true; g.preload = 'auto';
     g.onloadeddata = () => { g.onloadeddata = null; g.currentTime = Math.min(1.5, g.duration / 2 || 0); };
     g.onseeked = () => {
@@ -196,8 +249,8 @@ function mark() {
 }
 function drawSegs() {
   $('segs').replaceChildren(...ev.files.map((f, i) => {
-    const b = el('button'), t = el('i'); t.append(el('b')); b.append(t);
-    b.setAttribute('aria-label', 'Klip ' + (i + 1) + ' z ' + ev.files.length + ', ' + hms(sec(f)));
+    const b = el('button'), bar = el('i'); bar.append(el('b')); b.append(bar);
+    b.setAttribute('aria-label', t('clipOf', { i: i + 1, n: ev.files.length, time: hms(sec(f)) }));
     b.onclick = () => load(i, true);
     return b;
   }));
@@ -231,7 +284,7 @@ $('older').onclick = () => step(-1);
 $('newer').onclick = () => step(1);
 v.ontimeupdate = tick;
 v.onended = () => { if (seg < ev.files.length - 1) load(seg + 1, true); };
-v.onerror = () => { if (v.getAttribute('src')) say('Tego klipu nie da się odtworzyć. Wybierz inny albo pobierz plik.'); };
+v.onerror = () => { if (v.getAttribute('src')) say(t('broken')); };
 const g2 = $('glow').getContext('2d');
 const glow = () => { try { if (v.readyState > 1) g2.drawImage(v, 0, 0, 32, 18); } catch {} };
 v.addEventListener('loadeddata', () => { say(''); glow(); });
@@ -262,8 +315,8 @@ function drawDay() {
   strip.hidden = !events.length;
 }
 const near = (x) => {
-  const r = $('day').getBoundingClientRect(), t = (x - r.left) / r.width * 86400;
-  return events.reduce((a, b) => Math.abs(b.start - t) < Math.abs(a.start - t) ? b : a, events[0]);
+  const r = $('day').getBoundingClientRect(), at = (x - r.left) / r.width * 86400;
+  return events.reduce((a, b) => Math.abs(b.start - at) < Math.abs(a.start - at) ? b : a, events[0]);
 };
 const tip = (e) => { $('tip').hidden = !e; if (e) { $('tip').textContent = hm(e); $('tip').style.left = 'clamp(28px,' + e.start / 864 + '%,calc(100% - 28px))'; } };
 $('day').onpointermove = (e) => { if (events.length) tip(near(e.clientX)); };
@@ -271,7 +324,7 @@ $('day').onpointerleave = $('day').onpointercancel = () => tip(null);
 $('day').onclick = (e) => { if (events.length) open(near(e.clientX), true); };
 
 /* ── lists ── */
-const PARTS = [[18, 'Wieczór'], [12, 'Popołudnie'], [6, 'Rano'], [0, 'Noc']];
+const PARTS = [[18, 'evening'], [12, 'afternoon'], [6, 'morning'], [0, 'night']];
 function drawList() {
   const out = [];
   seen.disconnect(); queue.length = 0;
@@ -284,19 +337,19 @@ function drawList() {
       const c = el('button', 'card'), d = el('div');
       c.dataset.id = e.id; c.dataset.src = url(e.files[0]);
       d.append(el('strong', 'num', hm(e)), el('span', '', length(e))); c.append(d);
-      c.setAttribute('aria-label', 'Odtwórz zdarzenie z ' + hm(e) + ', ' + length(e));
+      c.setAttribute('aria-label', t('play', { time: hm(e), length: length(e) }));
       c.onclick = () => pick(e);
       seen.observe(c);
       return c;
     }));
-    out.push(el('h2', '', name), grid);
+    out.push(el('h2', '', t(name)), grid);
   });
   $('list').replaceChildren(...out);
 }
 function drawDays() {
   $('days').replaceChildren(...cam.days.map((x) => {
     const b = el('button'), name = dayLabel(x.day);
-    b.append(el('span', '', name[0].toUpperCase() + name.slice(1)), el('strong', 'num', fmt(x.day, { day: 'numeric', month: 'short' })), el('span', '', plural(x.count, 'klip', 'klipy', 'klipów')));
+    b.append(el('span', '', name[0].toUpperCase() + name.slice(1)), el('strong', 'num', fmt(x.day, { day: 'numeric', month: 'short' })), el('span', '', count('clips', x.count)));
     b.setAttribute('aria-pressed', x.day === day);
     b.onclick = () => pickDay(x.day).catch(fail);
     return b;
@@ -304,7 +357,7 @@ function drawDays() {
 }
 function setFiles(list) {
   files = list; events = group(list);
-  $('sum').textContent = plural(events.length, 'zdarzenie', 'zdarzenia', 'zdarzeń') + ', ' + plural(files.length, 'klip', 'klipy', 'klipów');
+  $('sum').textContent = count('events', events.length) + ', ' + count('clips', files.length);
   drawDay(); drawList();
 }
 async function pickDay(d, at) {
@@ -313,13 +366,13 @@ async function pickDay(d, at) {
   const list = await api('/' + enc(cam.name) + '/' + d);
   if (my !== req) return;
   setFiles(list);
-  if (!events.length) { ev = null; v.removeAttribute('src'); v.load(); $('stage').hidden = true; return say('Z tego dnia nie ma klipów.'); }
+  if (!events.length) { ev = null; v.removeAttribute('src'); v.load(); $('stage').hidden = true; return say(t('noDay')); }
   const file = at && at + '.mp4', hit = file && events.find((e) => e.files.includes(file));
   hit ? open(hit, false, hit.files.indexOf(file)) : open(events.at(-1), false);
 }
 async function pickCam(c, d, at) {
-  cam = c;
-  $('title').textContent = cams.length > 1 ? 'Klipy' : 'Klipy: ' + c.name;
+  cam = c; CLIP = c.seconds || 30; GAP = CLIP + 20;
+  $('title').textContent = cams.length > 1 ? t('title') : t('title') + ': ' + c.name;
   $('cams').hidden = cams.length < 2;
   $('cams').replaceChildren(...cams.map((x) => {
     const b = el('button', '', x.name); b.setAttribute('aria-pressed', x === cam); b.onclick = () => pickCam(x).catch(fail); return b;
@@ -327,7 +380,7 @@ async function pickCam(c, d, at) {
   drawDays();
   if (c.days.length) return pickDay(c.days.some((x) => x.day === d) ? d : c.days[0].day, at);
   req++; day = null; ev = null; setFiles([]); v.removeAttribute('src'); v.load(); $('stage').hidden = true;
-  say('Ta kamera nie nagrała jeszcze żadnego klipu. Pojawią się tu, gdy wykryje ruch.');
+  say(t('noClips'));
 }
 
 /* new clips show up by themselves; what is playing stays put */
@@ -353,7 +406,7 @@ setInterval(async () => {
 
 api('').then((d) => {
   cams = d;
-  if (!d.length) return say('Żadna kamera nie nagrywa klipów.');
+  if (!d.length) return say(t('noCams'));
   let h = [];
   try { h = location.hash.slice(1).split('/').map(decodeURIComponent); } catch {}
   return pickCam(d.find((c) => c.name === h[0]) || d[0], h[1], h[2]);

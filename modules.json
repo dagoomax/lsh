@@ -67,6 +67,7 @@
     "src/routes/camera-ptz.js",
     "src/routes/camera-sd.js",
     "src/routes/camera-siren.js",
+    "src/routes/camera-wake.js",
     "src/routes/camera-waypoints.js",
     "src/routes/cameras.js",
     "src/routes/claude-code.js",
@@ -119,6 +120,7 @@
     "src/routes/modbus-emu.js",
     "src/routes/modules.js",
     "src/routes/mongodb.js",
+    "src/routes/motion-clips.js",
     "src/routes/mqtt-broker.js",
     "src/routes/mqtt-explorer.js",
     "src/routes/music-assistant.js",
@@ -399,6 +401,17 @@
       "when": "((config.cameras || []).some((c) => c?.record && c.url))",
       "files": [
         "src/camera-recorder.js"
+      ],
+      "deps": {}
+    },
+    "motion-clips": {
+      "entry": "src/motion-clips.js",
+      "configKeys": [
+        "motionClips"
+      ],
+      "when": "(config.motionClips)",
+      "files": [
+        "src/motion-clips.js"
       ],
       "deps": {}
     },

@@ -394,6 +394,12 @@ class MC6Client {
     return this._schedules[mac];
   }
 
+  // Nobody waits for a timer's command, so a refused one (Modbus) is logged here
+  _sendScheduled(mac, action) {
+    Promise.resolve(this._sendCommand(mac, 'onoff', action))
+      .catch((err) => console.error(`[MC6] Timer: ${mac} → ${action} failed: ${err.message}`));
+  }
+
   listSchedules(mac) {
     if (!this._devices[mac]) throw new Error(`Unknown MC6 device: ${mac}`);
     return this._scheduleFor(mac);
@@ -425,7 +431,7 @@ class MC6Client {
     if (this._countdownTimeouts[mac]) clearTimeout(this._countdownTimeouts[mac]);
 
     const fire = () => {
-      this._sendCommand(mac, 'onoff', action);
+      this._sendScheduled(mac, action);
       delete this._countdownTimeouts[mac];
       if (this._schedules[mac]) {
         this._schedules[mac].countdown = null;
@@ -485,7 +491,7 @@ class MC6Client {
 
         entry.lastFired = todayKey;
         changed = true;
-        this._sendCommand(mac, 'onoff', entry.action);
+        this._sendScheduled(mac, entry.action);
         console.log(`[MC6] Schedule fired: ${mac} → ${entry.action} at ${entry.time}`);
       }
     }

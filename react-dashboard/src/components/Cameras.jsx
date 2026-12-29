@@ -954,6 +954,8 @@ function CameraModal({ cam, onClose, startFull = false }) {
       }
       closeStreams()
       setConnectTry(n => n + 1)
+    } catch (err) {
+      setStatus(`${gt('cam_wake_failed', 'Wake failed')} — ${err.message}`)
     } finally {
       setWaking(false)
     }

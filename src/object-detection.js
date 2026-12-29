@@ -372,7 +372,8 @@ class ObjectDetectionClient {
     const cfg = this._config.objectDetection || {};
     const ffmpegPath   = this._config.ffmpegRtsp?.ffmpegPath || 'ffmpeg';
     const minConfidence = cfg.minConfidence ?? 0.5;
-    const clearAfterMs  = Math.max(cfg.pollInterval || 15, 5) * 2 * 1000;
+    // two of the camera's own polls without a sighting clear `detected`
+    const clearAfter = new Map(cams.map((c) => [slugify(c.name || 'Camera'), pollMs(cfg, c) * 2]));
 
     // The timer ticks at the fastest camera's interval; each camera is only
     // polled when its own interval has passed and its last poll has finished.
@@ -458,7 +459,7 @@ class ObjectDetectionClient {
     const now = Date.now();
     const touchedSlugs = new Set();
     for (const [regKey, ts] of this._lastSeen) {
-      if (now - ts > clearAfterMs) {
+      if (now - ts > (clearAfter.get(regKey.slice(0, regKey.lastIndexOf('/'))) ?? pollMs(cfg) * 2)) {
         const deviceKey = `objectdetect/${regKey}`;
         this._store.update(`${deviceKey}/detected`, 0);
         this._lastSeen.delete(regKey);

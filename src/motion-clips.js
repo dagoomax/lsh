@@ -40,6 +40,7 @@ class MotionClips {
     const watched = new Set((config.objectDetection?.cameras || []).map((c) => (typeof c === 'string' ? c : c.name)));
     const names = this.cfg.cameras || [...watched];
     this.cams = (config.cameras || []).filter((c) => c.url && names.includes(c.name));
+    this.ffmpeg = config.ffmpegRtsp?.ffmpegPath || 'ffmpeg';
     this.recording = new Map(); // camera name → ffmpeg process
   }
 
@@ -59,21 +60,25 @@ class MotionClips {
   }
 
   stop() {
+    this._stopped = true; // a clip closing now must not start the next one
     clearInterval(this._pruneTimer);
     for (const ff of this.recording.values()) ff.kill('SIGTERM');
   }
 
   _record(cam, motionKey) {
-    if (this.recording.has(cam.name)) return; // a clip is already running
+    if (this._stopped || this.recording.has(cam.name)) return; // a clip is already running
 
     const now = new Date();
     const dayDir = path.join(this.dir, cam.name,
       `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`);
     const file = path.join(dayDir, `${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}.mp4`);
     const part = `${file}.part.mp4`;
-    fs.mkdirSync(dayDir, { recursive: true });
+    try { fs.mkdirSync(dayDir, { recursive: true }); } catch (err) {
+      console.warn(`[MotionClips] ${cam.name}: can't create ${dayDir}: ${err.message}`);
+      return;
+    }
 
-    const ff = spawn('ffmpeg', [
+    const ff = spawn(this.ffmpeg, [
       '-hide_banner', '-loglevel', 'error', '-rtsp_transport', 'tcp', '-i', cam.url,
       '-t', String(this.seconds), '-map', '0:v', '-map', '0:a?', '-c:v', 'copy', '-c:a', 'aac',
       '-movflags', '+faststart', '-y', part,
@@ -82,6 +87,7 @@ class MotionClips {
 
     let errText = '';
     ff.stderr.on('data', (d) => { errText += d; });
+    ff.on('error', (err) => { errText = err.message; }); // e.g. ffmpeg not installed; 'close' follows
     const kill = setTimeout(() => ff.kill('SIGTERM'), (this.seconds + 30) * 1000);
     ff.on('close', () => {
       clearTimeout(kill);

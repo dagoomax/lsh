@@ -142,6 +142,7 @@ async function runQueue() {
 }
 
 module.exports = function register(router) {
+  // ── SD-card recordings (Tuya cameras) ─────────────────────
   // ?date=YYYY-MM-DD → [{ st, ed, archived, thumb }] (unix seconds)
   router.get('/camera/sd/:idx', async (req, res) => {
     let cam;

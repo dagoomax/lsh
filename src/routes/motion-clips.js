@@ -3,7 +3,7 @@
 // Motion clips (src/motion-clips.js) for the /motion-clips page. Everything
 // lives under /api so the auth middleware's static-asset exemptions never apply.
 //
-//   GET /motion-clips                     cameras with their days, newest first
+//   GET /motion-clips                     cameras with clip length and days, newest first
 //   GET /motion-clips/:cam/:day           that day's clips, newest first
 //   GET /motion-clips/:cam/:day/:file     a clip (ranges supported; ?download=1 saves it)
 
@@ -22,12 +22,14 @@ module.exports = function register(router, ctx) {
   const camDir = (name) => (mc()?.cams.some((c) => c.name === name) ? path.join(mc().dir, name) : null);
   const notFound = (res) => res.status(404).json({ success: false, error: 'No such clip' });
 
+  // ── Motion clips ──────────────────────────────────────────
   router.get('/motion-clips', (req, res) => {
     if (!mc()) return res.status(404).json({ success: false, error: 'Motion clips are off — set "motionClips" in config.json' });
     res.json({
       success: true,
       data: mc().cams.map((c) => ({
         name: c.name,
+        seconds: mc().seconds,
         days: list(camDir(c.name)).filter((d) => DAY.test(d)).sort().reverse()
           .map((day) => ({ day, count: clipsIn(path.join(camDir(c.name), day)).length }))
           .filter((d) => d.count),

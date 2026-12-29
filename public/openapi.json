@@ -3,7 +3,7 @@
   "info": {
     "title": "LSH — Lightweight Smart Home API",
     "version": "1.32.0",
-    "description": "REST API for the LSH smart-home hub (Victron Energy, 30+ integrations, relays, cameras, SIP intercom, HomeKit, and a two-way Loxone bridge).\n\n**Auth:** every endpoint (except `POST /auth/login` and `POST /auth/setup`) requires either the `lsh-session` cookie (from a browser login) or an API token. Pass the token as `?token=<value>` (Loxone-friendly) or as `Authorization: Bearer <value>`. Create tokens in the dashboard under Settings → API Tokens.\n\n**Envelope:** JSON endpoints reply `{ \"success\": true, \"data\": … }` or `{ \"success\": false, \"error\": \"…\" }`. Binary endpoints (snapshots, XML, logs) return their native content type.\n\nGenerated from `src/api-routes.js` + `src/routes/*.js` — 604 endpoints.",
+    "description": "REST API for the LSH smart-home hub (Victron Energy, 30+ integrations, relays, cameras, SIP intercom, HomeKit, and a two-way Loxone bridge).\n\n**Auth:** every endpoint (except `POST /auth/login` and `POST /auth/setup`) requires either the `lsh-session` cookie (from a browser login) or an API token. Pass the token as `?token=<value>` (Loxone-friendly) or as `Authorization: Bearer <value>`. Create tokens in the dashboard under Settings → API Tokens.\n\n**Envelope:** JSON endpoints reply `{ \"success\": true, \"data\": … }` or `{ \"success\": false, \"error\": \"…\" }`. Binary endpoints (snapshots, XML, logs) return their native content type.\n\nGenerated from `src/api-routes.js` + `src/routes/*.js` — 613 endpoints.",
     "license": {
       "name": "Repository",
       "url": "https://github.com/dagoomax/lsh"
@@ -133,12 +133,24 @@
       "description": "11 endpoints"
     },
     {
+      "name": "Motion clips",
+      "description": "3 endpoints"
+    },
+    {
+      "name": "Camera wake (Tuya battery cameras)",
+      "description": "1 endpoint"
+    },
+    {
       "name": "PTZ presets",
       "description": "7 endpoints"
     },
     {
       "name": "Siren + floodlight (Reolink only)",
       "description": "17 endpoints"
+    },
+    {
+      "name": "SD-card recordings (Tuya cameras)",
+      "description": "3 endpoints"
     },
     {
       "name": "Reolink PoE cameras",
@@ -250,7 +262,7 @@
     },
     {
       "name": "Roborock",
-      "description": "17 endpoints"
+      "description": "18 endpoints"
     },
     {
       "name": "Somfy covers (casablanca TaHoma) — token/Loxone-friendly per-cover API",
@@ -386,7 +398,7 @@
     },
     {
       "name": "Saved links",
-      "description": "79 endpoints"
+      "description": "80 endpoints"
     },
     {
       "name": "what's on: ICY StreamTitle (Icecast / Shoutcast)",
@@ -7544,6 +7556,194 @@
         }
       }
     },
+    "/motion-clips": {
+      "get": {
+        "tags": [
+          "Motion clips"
+        ],
+        "summary": "GET /motion-clips",
+        "operationId": "get_motion_clips",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/motion-clips/{cam}/{day}": {
+      "get": {
+        "tags": [
+          "Motion clips"
+        ],
+        "summary": "GET /motion-clips/:cam/:day",
+        "operationId": "get_motion_clips_cam_day",
+        "parameters": [
+          {
+            "name": "cam",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/motion-clips/{cam}/{day}/{file}": {
+      "get": {
+        "tags": [
+          "Motion clips"
+        ],
+        "summary": "GET /motion-clips/:cam/:day/:file",
+        "operationId": "get_motion_clips_cam_day_file",
+        "parameters": [
+          {
+            "name": "cam",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/camera/wake/{idx}": {
+      "post": {
+        "tags": [
+          "Camera wake (Tuya battery cameras)"
+        ],
+        "summary": "POST /camera/wake/:idx",
+        "operationId": "post_camera_wake_idx",
+        "parameters": [
+          {
+            "name": "idx",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/camera/waypoints/{cam}": {
       "get": {
         "tags": [
@@ -8630,6 +8830,161 @@
             "application/json": {
               "schema": {
                 "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/camera/sd/{idx}": {
+      "get": {
+        "tags": [
+          "SD-card recordings (Tuya cameras)"
+        ],
+        "summary": "GET /camera/sd/:idx",
+        "operationId": "get_camera_sd_idx",
+        "parameters": [
+          {
+            "name": "idx",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/camera/sd/{idx}/{st}-{ed}.jpg": {
+      "get": {
+        "tags": [
+          "SD-card recordings (Tuya cameras)"
+        ],
+        "summary": "GET /camera/sd/:idx/:st-:ed.jpg",
+        "operationId": "get_camera_sd_idx_st_ed_jpg",
+        "parameters": [
+          {
+            "name": "idx",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "st",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ed",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/camera/sd/{idx}/{st}-{ed}.mp4": {
+      "get": {
+        "tags": [
+          "SD-card recordings (Tuya cameras)"
+        ],
+        "summary": "GET /camera/sd/:idx/:st-:ed.mp4",
+        "operationId": "get_camera_sd_idx_st_ed_mp4",
+        "parameters": [
+          {
+            "name": "idx",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "st",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ed",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
               }
             }
           }
@@ -13261,6 +13616,47 @@
         "parameters": [
           {
             "name": "duid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/karcher/{sn}/map3d.png": {
+      "get": {
+        "tags": [
+          "Roborock"
+        ],
+        "summary": "GET /karcher/:sn/map3d.png",
+        "operationId": "get_karcher_sn_map3d_png",
+        "parameters": [
+          {
+            "name": "sn",
             "in": "path",
             "required": true,
             "schema": {
@@ -22218,6 +22614,47 @@
         ],
         "summary": "POST /usb-radio/zigbee/permit",
         "operationId": "post_usb_radio_zigbee_permit",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/usb-radio/zigbee/mesh": {
+      "post": {
+        "tags": [
+          "Saved links"
+        ],
+        "summary": "POST /usb-radio/zigbee/mesh",
+        "operationId": "post_usb_radio_zigbee_mesh",
         "responses": {
           "200": {
             "description": "Success",

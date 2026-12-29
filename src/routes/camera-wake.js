@@ -36,6 +36,7 @@ function wake(dir, deviceId) {
 }
 
 module.exports = function register(router) {
+  // ── Camera wake (Tuya battery cameras) ────────────────────
   router.post('/camera/wake/:idx', async (req, res) => {
     const cfg = readConfigFile();
     const cam = (cfg.cameras || [])[Number(req.params.idx)];

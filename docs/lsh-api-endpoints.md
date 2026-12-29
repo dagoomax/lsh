@@ -90,7 +90,22 @@ POST   http://<lsh-host>:3001/api/satel/partition/:num/:action(arm|disarm)
 
 ```
 GET    http://<lsh-host>:3001/api/cameras
+POST   http://<lsh-host>:3001/api/camera/wake/:idx                  # wake a Tuya battery camera (cameras[].tuyaWake + tuyaIpc.dir)
+
+GET    http://<lsh-host>:3001/api/camera/sd/:idx?date=YYYY-MM-DD    # SD-card recordings of a Tuya camera: [{ st, ed, archived, thumb }]
+GET    http://<lsh-host>:3001/api/camera/sd/:idx/:st-:ed.mp4        # one recording (st / ed in unix seconds)
+GET    http://<lsh-host>:3001/api/camera/sd/:idx/:st-:ed.jpg        # its thumbnail — 202 while it is still being made
 ```
+
+## Motion clips
+
+```
+GET    http://<lsh-host>:3001/api/motion-clips                      # [{ name, seconds, days: [{ day, count }] }]
+GET    http://<lsh-host>:3001/api/motion-clips/:cam/:day            # ["HH-MM-SS.mp4", …], newest first
+GET    http://<lsh-host>:3001/api/motion-clips/:cam/:day/:file      # the clip; ranges supported, ?download=1 saves it
+```
+
+404 unless `motionClips` is set in `config.json`. The page for browsing them is `/motion-clips`.
 
 ## Local object detection (COCO-SSD) model selection
 
