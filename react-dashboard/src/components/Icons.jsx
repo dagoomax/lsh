@@ -10,6 +10,11 @@ const s = (color = 'currentColor', size = 24) => ({
   strokeLinejoin: 'round',
 })
 
+// Duotone set from the LSH design system: 1.5 round stroke over a soft 18%
+// fill of the same colour, with a solid dot for the one focal detail. New or
+// redrawn icons should use this; `s` is the older plain outline.
+const duo = (color, size) => ({ ...s(color, size), strokeWidth: 1.5 })
+
 // Somfy "my" favourite — the rounded "my" button from a Somfy remote,
 // in Somfy's signature golden-yellow brand colour.
 export function MyIcon({ color = '#FFCE00', size = 20 }) {
@@ -25,19 +30,20 @@ export function MyIcon({ color = '#FFCE00', size = 20 }) {
 
 export function BulbIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <path d="M9 21h6M10 17.5h4"/>
-      <path d="M12 3a6 6 0 0 1 6 6c0 2.5-1.4 4.7-3.5 5.9V17a.5.5 0 0 1-.5.5h-4a.5.5 0 0 1-.5-.5v-2.1C7.4 13.7 6 11.5 6 9a6 6 0 0 1 6-6z"/>
+    <svg {...duo(color, size)}>
+      <path d="M12 3.5a5.5 5.5 0 0 0-3.2 10c.5.4.7.9.7 1.5V16h5v-1c0-.6.2-1.1.7-1.5A5.5 5.5 0 0 0 12 3.5z" fill={color} fillOpacity="0.18" stroke="none"/>
+      <path d="M12 3.5a5.5 5.5 0 0 0-3.2 10c.5.4.7.9.7 1.5V16h5v-1c0-.6.2-1.1.7-1.5A5.5 5.5 0 0 0 12 3.5z"/>
+      <path d="M9.5 19h5M10.5 21.5h3"/>
     </svg>
   )
 }
 
 export function CeilingLightIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <path d="M12 2v3"/>
-      <path d="M5 9h14l-2 8H7L5 9z"/>
-      <path d="M9 17v2a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-2"/>
+    <svg {...duo(color, size)}>
+      <path d="M4 14a8 8 0 0 1 16 0z" fill={color} fillOpacity="0.18" stroke="none"/>
+      <path d="M4 14a8 8 0 0 1 16 0z"/>
+      <path d="M12 3v3M9 18.5h6"/>
     </svg>
   )
 }
@@ -139,38 +145,43 @@ export function PlugIcon({ color = 'currentColor', size = 24 }) {
 
 export function SwitchOutletIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <rect x="3" y="3" width="18" height="18" rx="3"/>
-      <circle cx="12" cy="12" r="3"/>
-      <path d="M12 8V6M12 18v-2M8 12H6M18 12h-2"/>
+    <svg {...duo(color, size)}>
+      <rect x="4" y="4" width="16" height="16" rx="5" fill={color} fillOpacity="0.18" stroke="none"/>
+      <rect x="4" y="4" width="16" height="16" rx="5"/>
+      <circle cx="12" cy="12" r="4.8"/>
+      <circle cx="10.1" cy="12" r="0.9" fill={color} stroke="none"/>
+      <circle cx="13.9" cy="12" r="0.9" fill={color} stroke="none"/>
     </svg>
   )
 }
 
 export function ThermometerIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+    <svg {...duo(color, size)}>
+      <path d="M9.5 14V5a2.5 2.5 0 0 1 5 0v9a4 4 0 1 1-5 0z" fill={color} fillOpacity="0.18" stroke="none"/>
+      <path d="M9.5 14V5a2.5 2.5 0 0 1 5 0v9a4 4 0 1 1-5 0z"/>
+      <path d="M12 9v7"/>
+      <circle cx="12" cy="17.1" r="1.6" fill={color} stroke="none"/>
     </svg>
   )
 }
 
 export function HumidityIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <path d="M12 2c0 0-7 7.5-7 12a7 7 0 0 0 14 0c0-4.5-7-12-7-12z"/>
+    <svg {...duo(color, size)}>
+      <path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z" fill={color} fillOpacity="0.18" stroke="none"/>
+      <path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/>
+      <path d="M9.5 14.5a2.5 2.5 0 0 0 2 2.5"/>
     </svg>
   )
 }
 
 export function MotionIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <circle cx="12" cy="9" r="2.5"/>
-      <path d="M6.5 17A7 7 0 0 1 5 12"/>
-      <path d="M17.5 17A7 7 0 0 0 19 12"/>
-      <path d="M3.5 20A11 11 0 0 1 2 12"/>
-      <path d="M22 12a11 11 0 0 1-1.5 8"/>
+    <svg {...duo(color, size)}>
+      <circle cx="12" cy="12" r="6" fill={color} fillOpacity="0.18" stroke="none"/>
+      <circle cx="12" cy="12" r="2" fill={color} stroke="none"/>
+      <path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5.3 5.3a9.5 9.5 0 0 0 0 13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4"/>
     </svg>
   )
 }
@@ -187,40 +198,44 @@ export function PresenceIcon({ color = 'currentColor', size = 24 }) {
 
 export function DoorIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <rect x="4" y="2" width="16" height="20" rx="2"/>
-      <path d="M9 2l0 20"/>
-      <circle cx="7" cy="12" r="1" fill={color} stroke="none"/>
+    <svg {...duo(color, size)}>
+      <rect x="6" y="3" width="12" height="18" rx="2" fill={color} fillOpacity="0.18" stroke="none"/>
+      <rect x="6" y="3" width="12" height="18" rx="2"/>
+      <path d="M3 21h18"/>
+      <circle cx="15" cy="12" r="0.9" fill={color} stroke="none"/>
     </svg>
   )
 }
 
 export function LockIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <rect x="5" y="11" width="14" height="10" rx="2"/>
-      <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
-      <circle cx="12" cy="16" r="1.5" fill={color} stroke="none"/>
+    <svg {...duo(color, size)}>
+      <rect x="5" y="10.5" width="14" height="10" rx="3" fill={color} fillOpacity="0.18" stroke="none"/>
+      <rect x="5" y="10.5" width="14" height="10" rx="3"/>
+      <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2.2"/>
     </svg>
   )
 }
 
 export function CameraIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <path d="M23 7l-7 5 7 5V7z"/>
-      <rect x="1" y="5" width="15" height="14" rx="2"/>
+    <svg {...duo(color, size)}>
+      <rect x="3" y="6.5" width="18" height="12" rx="3.5" fill={color} fillOpacity="0.18" stroke="none"/>
+      <rect x="3" y="6.5" width="18" height="12" rx="3.5"/>
+      <circle cx="12" cy="12.5" r="3.3"/>
+      <circle cx="17.2" cy="9.8" r="0.8" fill={color} stroke="none"/>
     </svg>
   )
 }
 
 export function WashingMachineIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <rect x="2" y="2" width="20" height="20" rx="2"/>
-      <circle cx="12" cy="13" r="5"/>
-      <path d="M7 6h2M11 6h.01"/>
-      <path d="M9.5 11.5c1-1 2.5-1.2 3.5-.5"/>
+    <svg {...duo(color, size)}>
+      <rect x="4" y="2.5" width="16" height="19" rx="3" fill={color} fillOpacity="0.18" stroke="none"/>
+      <rect x="4" y="2.5" width="16" height="19" rx="3"/>
+      <path d="M4 7.5h16"/>
+      <circle cx="12" cy="14.5" r="4.2"/>
+      <circle cx="7.5" cy="5" r="0.8" fill={color} stroke="none"/>
     </svg>
   )
 }
@@ -252,11 +267,11 @@ export function ShowerIcon({ color = 'currentColor', size = 24 }) {
 
 export function ThermostatIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <rect x="6" y="2" width="12" height="14" rx="6"/>
-      <path d="M9 8h6M9 5h4"/>
-      <path d="M12 16v5"/>
-      <path d="M9 20h6"/>
+    <svg {...duo(color, size)}>
+      <circle cx="12" cy="12" r="8.5" fill={color} fillOpacity="0.18" stroke="none"/>
+      <circle cx="12" cy="12" r="8.5"/>
+      <path d="M12 12l3-3.2M12 5.8v1"/>
+      <circle cx="12" cy="12" r="1.2" fill={color} stroke="none"/>
     </svg>
   )
 }
@@ -316,9 +331,10 @@ export function GardenIcon({ color = 'currentColor', size = 24 }) {
 
 export function SecurityIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <path d="M12 3L4 7v5c0 4.4 3.4 8.5 8 9.5 4.6-1 8-5.1 8-9.5V7l-8-4z"/>
-      <path d="M9 12l2 2 4-4"/>
+    <svg {...duo(color, size)}>
+      <path d="M12 2.8l7 2.7v6c0 4.5-3 8-7 9.7-4-1.7-7-5.2-7-9.7v-6l7-2.7z" fill={color} fillOpacity="0.18" stroke="none"/>
+      <path d="M12 2.8l7 2.7v6c0 4.5-3 8-7 9.7-4-1.7-7-5.2-7-9.7v-6l7-2.7z"/>
+      <path d="M9 12l2.2 2.2L15.2 10"/>
     </svg>
   )
 }
@@ -337,27 +353,30 @@ export function SensorIcon({ color = 'currentColor', size = 24 }) {
 
 export function SolarPanelIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <rect x="2" y="4" width="20" height="16" rx="2"/>
-      <path d="M2 9h20M2 14h20M8 4v16M16 4v16"/>
+    <svg {...duo(color, size)}>
+      <path d="M4 20l2-10h12l2 10z" fill={color} fillOpacity="0.18" stroke="none"/>
+      <path d="M4 20l2-10h12l2 10z"/>
+      <path d="M5 15h14M10 10l-.8 10M14 10l.8 10M12 2.5v2M5.8 4.6l1.3 1.3M18.2 4.6l-1.3 1.3"/>
     </svg>
   )
 }
 
 export function BatteryIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <rect x="2" y="7" width="18" height="10" rx="2"/>
-      <path d="M22 11v2" strokeWidth="2.5"/>
-      <path d="M6 11v2M9 11v2M12 11v2" strokeWidth="2"/>
+    <svg {...duo(color, size)}>
+      <rect x="3" y="7" width="16" height="10" rx="3" fill={color} fillOpacity="0.18" stroke="none"/>
+      <rect x="3" y="7" width="16" height="10" rx="3"/>
+      <path d="M21.5 10.5v3"/>
+      <rect x="5.5" y="9.5" width="7" height="5" rx="1.2" fill={color} stroke="none"/>
     </svg>
   )
 }
 
 export function GridPowerIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+    <svg {...duo(color, size)}>
+      <path d="M13 2.5 5 13.5h6l-1 8 8-11h-6l1-8z" fill={color} fillOpacity="0.18" stroke="none"/>
+      <path d="M13 2.5 5 13.5h6l-1 8 8-11h-6l1-8z"/>
     </svg>
   )
 }
@@ -382,12 +401,9 @@ export function PowerIcon({ color = 'currentColor', size = 24 }) {
 
 export function HomeIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/>
-      <path d="M9 21V12h6v9"/>
-      {/* chimney on the right slope + a facade window, for a bit more presence at larger sizes */}
-      <rect x="15.1" y="2.6" width="1.7" height="3.6"/>
-      <rect x="5.1" y="12.8" width="2.8" height="2.8" rx="0.4"/>
+    <svg {...duo(color, size)}>
+      <path d="M5.5 9.5V20h13V9.5L12 4z" fill={color} fillOpacity="0.18" stroke="none"/>
+      <path d="M3.5 11 12 3.5l8.5 7.5M5.5 9.5V20h13V9.5M10 20v-5h4v5"/>
     </svg>
   )
 }
@@ -396,19 +412,19 @@ export function HomeIcon({ color = 'currentColor', size = 24 }) {
 
 export function SunIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <circle cx="12" cy="12" r="4.2" fill={color} fillOpacity="0.16"/>
-      <circle cx="12" cy="12" r="4.2"/>
-      <path d="M12 2.3V5.1M12 18.9v2.8M2.3 12H5.1M18.9 12h2.8"/>
-      <path d="M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7l1.7-1.7M17 7l1.7-1.7" strokeWidth="1.35"/>
+    <svg {...duo(color, size)}>
+      <circle cx="12" cy="12" r="4" fill={color} fillOpacity="0.18" stroke="none"/>
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>
     </svg>
   )
 }
 
 export function MoonIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+    <svg {...duo(color, size)}>
+      <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill={color} fillOpacity="0.18" stroke="none"/>
+      <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>
     </svg>
   )
 }
@@ -543,12 +559,9 @@ export function TerminalIcon({ color = 'currentColor', size = 24 }) {
 
 export function RouterIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <rect x="2" y="13" width="20" height="7" rx="2"/>
-      <path d="M6 17h.01M10 17h.01"/>
-      <path d="M12 13V9"/>
-      <path d="M8 9a6 6 0 0 1 8 0"/>
-      <path d="M5.5 6.5a9 9 0 0 1 13 0"/>
+    <svg {...duo(color, size)}>
+      <path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.8 16a5 5 0 0 1 6.4 0"/>
+      <circle cx="12" cy="19.5" r="1.3" fill={color} stroke="none"/>
     </svg>
   )
 }
@@ -574,10 +587,10 @@ export function RelayIcon({ color = 'currentColor', size = 24 }) {
 
 export function ShutterIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <rect x="2" y="3" width="20" height="18" rx="2"/>
-      <path d="M2 7h20M2 11h20M2 15h20"/>
-      <path d="M12 3v18"/>
+    <svg {...duo(color, size)}>
+      <rect x="6" y="4" width="12" height="13" fill={color} fillOpacity="0.18" stroke="none"/>
+      <path d="M4 4h16M6 4v13h12V4M6 8.3h12M6 12.6h12M12 17v2.5"/>
+      <circle cx="12" cy="21" r="0.9" fill={color} stroke="none"/>
     </svg>
   )
 }
@@ -626,11 +639,11 @@ export function DenonIcon({ color = 'currentColor', size = 24 }) {
 
 export function SpeakerIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <rect x="3" y="3" width="18" height="18" rx="4"/>
-      <circle cx="12" cy="13" r="3.5"/>
-      <circle cx="12" cy="13" r="1" fill={color} stroke="none"/>
-      <circle cx="12" cy="6" r="1" fill={color} stroke="none"/>
+    <svg {...duo(color, size)}>
+      <rect x="6" y="3" width="12" height="18" rx="3" fill={color} fillOpacity="0.18" stroke="none"/>
+      <rect x="6" y="3" width="12" height="18" rx="3"/>
+      <circle cx="12" cy="15" r="3.2"/>
+      <circle cx="12" cy="7.5" r="1.2" fill={color} stroke="none"/>
     </svg>
   )
 }
@@ -789,10 +802,12 @@ export function DinRailIcon({ color = 'currentColor', size = 24 }) {
 
 export function RobotVacuumIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg {...duo(color, size)}>
+      <circle cx="12" cy="12" r="9" fill={color} fillOpacity="0.18" stroke="none"/>
       <circle cx="12" cy="12" r="9"/>
-      <circle cx="12" cy="12" r="3.5"/>
-      <path d="M12 3v3M5.6 18.4l2.1-2.1M18.4 18.4l-2.1-2.1"/>
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M12 3v2.5"/>
+      <circle cx="12" cy="12" r="0.9" fill={color} stroke="none"/>
     </svg>
   )
 }
@@ -907,10 +922,10 @@ export function CoffeeMakerIcon({ color = 'currentColor', size = 24 }) {
 
 export function FridgeIcon({ color = 'currentColor', size = 24 }) {
   return (
-    <svg {...s(color, size)}>
-      <rect x="5" y="2.5" width="14" height="19" rx="2"/>
-      <path d="M5 9.5h14"/>
-      <path d="M8 5.5V7M8 12v3"/>
+    <svg {...duo(color, size)}>
+      <rect x="6" y="2.5" width="12" height="19" rx="3" fill={color} fillOpacity="0.18" stroke="none"/>
+      <rect x="6" y="2.5" width="12" height="19" rx="3"/>
+      <path d="M6 9.5h12M9 6v1.5M9 12.5v2.5"/>
     </svg>
   )
 }
@@ -1132,7 +1147,7 @@ export function CollapseIcon({ color = 'currentColor', size = 24 }) {
 // rendering the raw emoji glyph. ──────────────────────────────────────────
 // The cloud/rain/storm/snow/fog icons below are wrapped in a normalizing
 // `translate → scale → translate` group so every one of them fills the same
-// ~19.4-unit footprint as SunIcon (measured from each path's actual bounding
+// ~19.4-unit footprint SunIcon originally had (18 since the duotone redraw; measured from each path's actual bounding
 // box, not eyeballed) — before this, CloudSun/Snowflake read visibly smaller
 // and CloudRain/CloudLightning/CloudFog visibly larger/taller than the sun
 // at the same `size`, since their raw path art didn't share a common scale.
